@@ -88,13 +88,23 @@ void testConnection();
 
 export async function checkIsAdmin(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified) return false;
-  if (user.email === ADMIN_EMAIL) return true;
+  const emailLower = (user.email ?? '').trim().toLowerCase();
+  if (emailLower === ADMIN_EMAIL) return true;
   try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    return snap.exists();
+    const uidSnap = await getDoc(doc(db, 'admins', user.uid));
+    if (uidSnap.exists()) return true;
   } catch {
-    return false;
+    // ignore permission denial
   }
+  if (emailLower) {
+    try {
+      const emailSnap = await getDoc(doc(db, 'adminEmails', emailLower));
+      if (emailSnap.exists()) return true;
+    } catch {
+      // ignore permission denial
+    }
+  }
+  return false;
 }
 
 export async function signInWithGoogle(): Promise<User> {

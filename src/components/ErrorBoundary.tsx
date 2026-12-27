@@ -35,24 +35,24 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-3 text-amber-700">
+        <div className="min-h-screen flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#06241b]/80 backdrop-blur-md border border-emerald-400/20 rounded-xl p-6 space-y-4 shadow-xl shadow-black/40">
+            <div className="flex items-center gap-3 text-amber-300">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-white">
                 Gagal Memuat Data
               </h2>
             </div>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-300 leading-relaxed">
               Aplikasi mengalami kendala saat membaca atau menyimpan data. Periksa koneksi internet Anda lalu muat ulang halaman.
             </p>
-            <p className="text-xs font-mono text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-3 break-words">
+            <p className="text-xs font-mono text-emerald-200/80 bg-[#041610]/70 border border-emerald-400/15 rounded-lg p-3 break-words">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-500 transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               Muat Ulang

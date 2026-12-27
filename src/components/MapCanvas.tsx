@@ -1,5 +1,5 @@
-import { Compass, Droplets, Home, Plus, Square } from 'lucide-react';
-import type { BlockId, PlotView } from '../types';
+import { Compass, Droplets, Home, Plus, ShieldCheck, Square } from 'lucide-react';
+import { isDesignatedAdminPlot, type BlockId, type PlotView } from '../types';
 
 interface MapCanvasProps {
   plots: PlotView[];
@@ -36,13 +36,13 @@ function PlotTile({
   const residentName = isAdmin ? plot.resident?.headOfFamily?.trim() : '';
 
   const baseTone = isFacility
-    ? 'bg-sky-50 border-sky-300 text-sky-900 hover:border-sky-500'
+    ? 'bg-sky-500/15 border-sky-400/40 text-sky-100 hover:border-sky-300 hover:bg-sky-500/25'
     : isOccupied
-      ? 'bg-emerald-50 border-emerald-400 text-emerald-950 hover:border-emerald-600'
-      : 'bg-slate-50 border-slate-300 text-slate-700 hover:border-slate-500';
+      ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-50 hover:border-emerald-300 hover:bg-emerald-500/25'
+      : 'bg-white/5 border-white/15 text-slate-300 hover:border-emerald-300/40 hover:bg-white/10';
 
   const selectedStyle = selected
-    ? 'ring-2 ring-emerald-600 ring-offset-1 border-emerald-600 z-10'
+    ? 'ring-2 ring-emerald-400 ring-offset-1 ring-offset-[#06241b] border-emerald-300 z-10'
     : '';
 
   if (compact) {
@@ -51,7 +51,7 @@ function PlotTile({
         type="button"
         onClick={onClick}
         aria-label={`Kavling ${plot.label}, status ${plot.status === 'TERISI' ? 'Terisi' : plot.status === 'FASILITAS' ? 'Fasilitas' : 'Kosong'}`}
-        className={`group relative w-full text-left border rounded-lg transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 p-2 min-h-[62px] flex flex-col justify-between ${baseTone} ${selectedStyle} ${
+        className={`group relative w-full text-left border rounded-lg transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 p-2 min-h-[62px] flex flex-col justify-between ${baseTone} ${selectedStyle} ${
           dimmed ? 'opacity-25 hover:opacity-75' : 'opacity-100'
         }`}
       >
@@ -60,16 +60,16 @@ function PlotTile({
             {isFacility ? 'POMPA' : plot.plotNumber}
           </span>
           {isFacility ? (
-            <Droplets className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+            <Droplets className="w-3.5 h-3.5 text-sky-300 shrink-0" />
           ) : isOccupied ? (
-            <Home className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <Home className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
           ) : (
             <Square className="w-3 h-3 text-slate-400 shrink-0" />
           )}
         </div>
         <span
           className={`mt-1 block text-[11px] truncate ${
-            isOccupied ? 'font-medium text-emerald-900' : 'text-slate-500'
+            isOccupied ? 'font-medium text-emerald-100' : 'text-slate-400'
           }`}
         >
           {residentName || (isOccupied ? 'Terisi' : 'Kosong')}
@@ -84,7 +84,7 @@ function PlotTile({
       type="button"
       onClick={onClick}
       aria-label={`Kavling ${plot.label}, status ${plot.status === 'TERISI' ? 'Terisi' : plot.status === 'FASILITAS' ? 'Fasilitas' : 'Kosong'}`}
-      className={`group relative w-full text-left border rounded-lg transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 px-3 py-2 min-h-[42px] flex items-center justify-between gap-2 ${baseTone} ${selectedStyle} ${
+      className={`group relative w-full text-left border rounded-lg transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 px-3 py-2 min-h-[42px] flex items-center justify-between gap-2 ${baseTone} ${selectedStyle} ${
         dimmed ? 'opacity-25 hover:opacity-75' : 'opacity-100'
       }`}
     >
@@ -93,34 +93,42 @@ function PlotTile({
           {isFacility ? 'PMP' : plot.plotNumber}
         </span>
         <span
-          className={`text-xs truncate ${
+          className={`text-xs truncate inline-flex items-center gap-1.5 ${
             isFacility
-              ? 'font-semibold text-sky-800'
+              ? 'font-semibold text-sky-200'
               : residentName
-                ? 'font-medium text-slate-900'
+                ? 'font-medium text-white'
                 : isOccupied
-                  ? 'font-medium text-emerald-800'
-                  : 'text-slate-500'
+                  ? 'font-medium text-emerald-200'
+                  : 'text-slate-400'
           }`}
         >
-          {isFacility
-            ? plot.label
-            : residentName || (isOccupied ? 'Terisi' : 'Kosong')}
+          <span className="truncate">
+            {isFacility
+              ? plot.label
+              : residentName || (isOccupied ? 'Terisi' : 'Kosong')}
+          </span>
+          {isAdmin && isDesignatedAdminPlot(plot.id) && (
+            <ShieldCheck
+              aria-label="Admin"
+              className="w-3.5 h-3.5 text-amber-300 shrink-0"
+            />
+          )}
         </span>
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
         {isAdmin && plot.resident?.phone && (
-          <span className="hidden sm:inline font-mono text-[10px] text-slate-500 tabular-nums">
+          <span className="hidden sm:inline font-mono text-[10px] text-emerald-200/70 tabular-nums">
             {plot.resident.phone}
           </span>
         )}
         {isFacility ? (
-          <Droplets className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+          <Droplets className="w-3.5 h-3.5 text-sky-300 shrink-0" />
         ) : isOccupied ? (
-          <Home className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <Home className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
         ) : (
-          <Square className="w-3 h-3 text-slate-400 shrink-0" />
+          <Square className="w-3 h-3 text-slate-500 shrink-0" />
         )}
       </div>
     </button>
@@ -149,24 +157,24 @@ export function MapCanvas({
   const totalEmpty = plots.filter((p) => p.status === 'KOSONG').length;
 
   return (
-    <div className="bg-white/55 backdrop-blur-md border border-white/70 rounded-xl overflow-hidden shadow-xs">
+    <div className="bg-[#06241b]/65 backdrop-blur-md border border-emerald-400/15 rounded-xl overflow-hidden shadow-lg shadow-black/25">
       {/* Canvas header bar */}
-      <div className="px-4 md:px-6 py-4 border-b border-emerald-900/10 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 md:px-6 py-4 border-b border-emerald-400/15 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-white">
             Denah Kawasan Blok M7 &amp; M8
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+          <p className="text-xs text-slate-300 mt-0.5 tabular-nums">
             Total {totalResidential} kavling <span aria-hidden="true">·</span>{' '}
-            <span className="text-emerald-700 font-medium">{totalOccupied} terisi</span>{' '}
+            <span className="text-emerald-300 font-medium">{totalOccupied} terisi</span>{' '}
             <span aria-hidden="true">·</span>{' '}
-            <span className="text-slate-600">{totalEmpty} kosong</span>
+            <span className="text-slate-300">{totalEmpty} kosong</span>
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <Compass className="w-4 h-4 text-slate-400" />
+          <div className="flex items-center gap-1.5 text-xs text-emerald-100/75">
+            <Compass className="w-4 h-4 text-emerald-300/80" />
             <span>Utara ↑</span>
           </div>
 
@@ -174,7 +182,7 @@ export function MapCanvas({
             <button
               type="button"
               onClick={() => onOpenAddPlot('M7')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-100 bg-white/10 hover:bg-white/15 border border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               Tambah Kavling
@@ -185,15 +193,15 @@ export function MapCanvas({
 
       {/* Optional one-time import prompt for Admin when database is not yet saved */}
       {isAdmin && !hasPersistedData && (
-        <div className="px-4 md:px-6 py-3 bg-emerald-50/80 border-b border-emerald-200/70 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-emerald-950">
+        <div className="px-4 md:px-6 py-3 bg-emerald-500/15 border-b border-emerald-400/25 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-emerald-100">
             Data tabel Blok M8 (1–19 + Pusat Pompa Air) dan Blok M7 (44–25) beserta 21 kepala keluarga siap disimpan ke database Firestore.
           </p>
           <button
             type="button"
             onClick={onInitializeLayout}
             disabled={initializingLayout}
-            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             {initializingLayout ? 'Menyimpan...' : 'Simpan Database ke Cloud'}
           </button>
@@ -204,8 +212,8 @@ export function MapCanvas({
       <div className="p-4 md:p-6 blueprint-grid overflow-x-auto">
         <div className="min-w-[640px] space-y-2">
           {/* PERTIGAAN UTAMA (Top Horizontal Asphalt Road) */}
-          <div className="relative h-12 bg-slate-600 rounded-lg flex items-center justify-center road-stripe-horizontal">
-            <span className="bg-slate-800 text-slate-100 text-[11px] font-semibold tracking-wider px-4 py-1 rounded">
+          <div className="relative h-12 bg-slate-800/85 border border-slate-700/70 rounded-lg flex items-center justify-center road-stripe-horizontal">
+            <span className="bg-slate-950/90 text-slate-100 text-[11px] font-semibold tracking-wider px-4 py-1 rounded border border-slate-700/60">
               Pertigaan Utama
             </span>
           </div>
@@ -214,7 +222,7 @@ export function MapCanvas({
           <div className="grid grid-cols-12 items-stretch">
             {/* SISI KIRI: BLOK M8 */}
             <div className="col-span-5 pr-2.5 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between bg-amber-100 border border-amber-300 text-amber-950 px-3 py-1.5 rounded-lg mb-0.5">
+              <div className="flex items-center justify-between bg-amber-500/15 border border-amber-400/35 text-amber-200 px-3 py-1.5 rounded-lg mb-0.5">
                 <span className="text-xs font-semibold">Blok M8 (Sisi Kiri)</span>
                 <span className="text-xs font-mono tabular-nums">
                   No. 1–19
@@ -241,12 +249,12 @@ export function MapCanvas({
                     key={facility.id}
                     type="button"
                     onClick={() => onSelectPlot(facility)}
-                    className={`w-full bg-sky-50 border border-sky-300 rounded-lg px-3 py-2 min-h-[42px] flex items-center justify-center gap-2 transition-all hover:border-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
-                      selected ? 'ring-2 ring-sky-600 ring-offset-1 border-sky-600' : ''
+                    className={`w-full bg-sky-500/15 border border-sky-400/40 rounded-lg px-3 py-2 min-h-[42px] flex items-center justify-center gap-2 transition-all hover:border-sky-300 hover:bg-sky-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                      selected ? 'ring-2 ring-sky-400 ring-offset-1 ring-offset-[#06241b] border-sky-300' : ''
                     } ${dimmed ? 'opacity-25 hover:opacity-75' : 'opacity-100'}`}
                   >
-                    <Droplets className="w-4 h-4 text-sky-600 shrink-0" />
-                    <span className="text-xs font-semibold text-sky-900 truncate">
+                    <Droplets className="w-4 h-4 text-sky-300 shrink-0" />
+                    <span className="text-xs font-semibold text-sky-100 truncate">
                       {facility.label}
                     </span>
                   </button>
@@ -256,8 +264,8 @@ export function MapCanvas({
 
             {/* JALAN TENGAH (Vertical Asphalt Road) */}
             <div className="col-span-2 flex flex-col items-stretch -mt-2">
-              <div className="flex-1 bg-slate-600 road-stripe-vertical flex flex-col items-center justify-center px-1">
-                <span className="bg-slate-800 text-slate-100 text-[11px] font-semibold tracking-wider px-2 py-2.5 rounded [writing-mode:vertical-rl] rotate-180">
+              <div className="flex-1 bg-slate-800/85 border-x border-slate-700/70 road-stripe-vertical flex flex-col items-center justify-center px-1">
+                <span className="bg-slate-950/90 text-slate-100 text-[11px] font-semibold tracking-wider px-2 py-2.5 rounded border border-slate-700/60 [writing-mode:vertical-rl] rotate-180">
                   Jalan Tengah
                 </span>
               </div>
@@ -265,7 +273,7 @@ export function MapCanvas({
 
             {/* SISI KANAN: BLOK M7 (44 turun ke 25) */}
             <div className="col-span-5 pl-2.5 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between bg-emerald-100 border border-emerald-300 text-emerald-950 px-3 py-1.5 rounded-lg mb-0.5">
+              <div className="flex items-center justify-between bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 px-3 py-1.5 rounded-lg mb-0.5">
                 <span className="text-xs font-semibold">Blok M7 (Sisi Kanan)</span>
                 <span className="text-xs font-mono tabular-nums">
                   No. 44–25
@@ -297,8 +305,8 @@ export function MapCanvas({
           </div>
 
           {/* JALAN BUNTU (Dead End Footer across bottom of street) */}
-          <div className="h-9 bg-slate-200 border border-slate-300 rounded-lg flex items-center justify-center">
-            <span className="text-[11px] font-semibold tracking-[0.2em] text-slate-700 uppercase">
+          <div className="h-9 bg-slate-800/60 border border-slate-600/60 rounded-lg flex items-center justify-center">
+            <span className="text-[11px] font-semibold tracking-[0.2em] text-slate-200 uppercase">
               Jalan Buntu
             </span>
           </div>
@@ -306,18 +314,18 @@ export function MapCanvas({
       </div>
 
       {/* Clean unboxed legend footer */}
-      <div className="px-4 md:px-6 py-3 border-t border-emerald-900/10 bg-white/35 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+      <div className="px-4 md:px-6 py-3 border-t border-emerald-400/15 bg-[#041610]/45 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-100/75">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-1.5">
-            <span className="w-3.5 h-3.5 rounded bg-emerald-50 border border-emerald-400 inline-block" />
+            <span className="w-3.5 h-3.5 rounded bg-emerald-500/20 border border-emerald-400/50 inline-block" />
             <span>Terisi</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3.5 h-3.5 rounded bg-slate-50 border border-slate-300 inline-block" />
+            <span className="w-3.5 h-3.5 rounded bg-white/10 border border-white/25 inline-block" />
             <span>Kosong</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-3.5 h-3.5 rounded bg-sky-50 border border-sky-300 inline-block" />
+            <span className="w-3.5 h-3.5 rounded bg-sky-500/20 border border-sky-400/50 inline-block" />
             <span>Fasilitas / Pompa Air</span>
           </div>
         </div>

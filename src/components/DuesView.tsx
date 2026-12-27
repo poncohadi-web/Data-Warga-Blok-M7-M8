@@ -81,13 +81,13 @@ export function DuesView({
   return (
     <div className="space-y-4">
       {/* Summary & Rate strip */}
-      <div className="bg-white/60 backdrop-blur-md border border-white/70 rounded-xl p-5 md:p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
+      <div className="bg-[#06241b]/65 backdrop-blur-md border border-emerald-400/15 rounded-xl p-5 md:p-6 shadow-lg shadow-black/25">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-emerald-400/15">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-white">
               Iuran Bulanan Warga
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-300 mt-0.5">
               Periode {formatPeriodLabel(period)}
             </p>
           </div>
@@ -99,7 +99,7 @@ export function DuesView({
               onChange={(e) => {
                 if (e.target.value) onPeriodChange(e.target.value);
               }}
-              className="px-3 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              className="px-3 py-1.5 text-xs font-mono text-slate-100 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70 [color-scheme:dark]"
             />
             {isAdmin && (
               <button
@@ -109,7 +109,7 @@ export function DuesView({
                   setSosialInput(config.sosialMonthlyAmount);
                   setEditingRates((prev) => !prev);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-100 bg-white/10 hover:bg-white/15 border border-white/10 rounded-lg transition-colors whitespace-nowrap"
               >
                 <Settings2 className="w-3.5 h-3.5" />
                 Ubah Tarif
@@ -121,10 +121,10 @@ export function DuesView({
         {editingRates && isAdmin && (
           <form
             onSubmit={handleSaveRates}
-            className="py-4 border-b border-slate-100 flex flex-wrap items-end gap-3"
+            className="py-4 border-b border-emerald-400/15 flex flex-wrap items-end gap-3"
           >
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-emerald-100/80 mb-1">
                 KAS Wajib (Rp/bln)
               </label>
               <input
@@ -133,11 +133,11 @@ export function DuesView({
                 step={500}
                 value={kasInput}
                 onChange={(e) => setKasInput(Number(e.target.value))}
-                className="w-40 px-3 py-1.5 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 tabular-nums"
+                className="w-40 px-3 py-1.5 text-sm font-mono text-slate-100 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70 tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-emerald-100/80 mb-1">
                 Dana Sosial (Rp/bln)
               </label>
               <input
@@ -146,20 +146,20 @@ export function DuesView({
                 step={500}
                 value={sosialInput}
                 onChange={(e) => setSosialInput(Number(e.target.value))}
-                className="w-40 px-3 py-1.5 text-sm font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 tabular-nums"
+                className="w-40 px-3 py-1.5 text-sm font-mono text-slate-100 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70 tabular-nums"
               />
             </div>
             <button
               type="submit"
               disabled={savingRates}
-              className="px-4 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors disabled:opacity-50"
+              className="px-4 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors disabled:opacity-50"
             >
               {savingRates ? 'Menyimpan...' : 'Simpan Tarif'}
             </button>
             <button
               type="button"
               onClick={() => setEditingRates(false)}
-              className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+              className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
             >
               Batal
             </button>
@@ -168,49 +168,49 @@ export function DuesView({
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-5">
           <div>
-            <p className="text-xs text-slate-500">Tarif KAS Wajib</p>
-            <p className="text-xl font-semibold font-mono text-slate-900 tabular-nums mt-1">
+            <p className="text-xs text-slate-400">Tarif KAS Wajib</p>
+            <p className="text-xl font-semibold font-mono text-white tabular-nums mt-1">
               {formatRupiah(config.kasMonthlyAmount)}
             </p>
-            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">per kavling / bulan</p>
+            <p className="text-xs text-slate-400 mt-0.5 tabular-nums">per kavling / bulan</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">Tarif Dana Sosial</p>
-            <p className="text-xl font-semibold font-mono text-slate-900 tabular-nums mt-1">
+            <p className="text-xs text-slate-400">Tarif Dana Sosial</p>
+            <p className="text-xl font-semibold font-mono text-white tabular-nums mt-1">
               {formatRupiah(config.sosialMonthlyAmount)}
             </p>
-            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">per kavling / bulan</p>
+            <p className="text-xs text-slate-400 mt-0.5 tabular-nums">per kavling / bulan</p>
           </div>
           {isAdmin ? (
             <>
               <div>
-                <p className="text-xs text-slate-500">Terkumpul Bulan Ini</p>
-                <p className="text-xl font-semibold font-mono text-emerald-700 tabular-nums mt-1">
+                <p className="text-xs text-slate-400">Terkumpul Bulan Ini</p>
+                <p className="text-xl font-semibold font-mono text-emerald-300 tabular-nums mt-1">
                   {formatRupiah(kasCollected + sosialCollected)}
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
                   Target {formatRupiah(totalTarget)} ({occupiedPlots.length} terisi)
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Status Pelunasan</p>
-                <p className="text-xl font-semibold font-mono text-slate-900 tabular-nums mt-1">
-                  {kasPaidCount}/{occupiedPlots.length} <span className="text-xs font-sans font-normal text-slate-500">KAS</span>
+                <p className="text-xs text-slate-400">Status Pelunasan</p>
+                <p className="text-xl font-semibold font-mono text-white tabular-nums mt-1">
+                  {kasPaidCount}/{occupiedPlots.length} <span className="text-xs font-sans font-normal text-slate-400">KAS</span>
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
                   {sosialPaidCount}/{occupiedPlots.length} Dana Sosial
                 </p>
               </div>
             </>
           ) : (
-            <div className="col-span-2 flex items-center gap-3 text-xs text-slate-600">
-              <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="col-span-2 flex items-center gap-3 text-xs text-slate-300">
+              <Lock className="w-4 h-4 text-emerald-300/70 shrink-0" />
               <p>
-                Catatan pembayaran per kavling hanya dapat diakses Admin RT.{' '}
+                Catatan pembayaran per kavling hanya dapat diakses Admin.{' '}
                 <button
                   type="button"
                   onClick={onSignIn}
-                  className="font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+                  className="font-semibold text-emerald-300 hover:text-emerald-200 underline underline-offset-2"
                 >
                   Masuk Admin
                 </button>
@@ -222,12 +222,12 @@ export function DuesView({
 
       {/* Interactive Dues Ledger for Admin */}
       {isAdmin && (
-        <div className="bg-white/60 backdrop-blur-md border border-white/70 rounded-xl overflow-hidden shadow-xs">
-          <div className="px-4 md:px-6 py-3.5 border-b border-emerald-900/10 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-slate-900">
+        <div className="bg-[#06241b]/65 backdrop-blur-md border border-emerald-400/15 rounded-xl overflow-hidden shadow-lg shadow-black/25">
+          <div className="px-4 md:px-6 py-3.5 border-b border-emerald-400/15 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-white">
               Rekap Pembayaran Kavling — {formatPeriodLabel(period)}
             </h3>
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-[#041610]/65 border border-emerald-400/15 rounded-lg">
               {(['ALL', 'M8', 'M7'] as const).map((b) => (
                 <button
                   key={b}
@@ -235,8 +235,8 @@ export function DuesView({
                   onClick={() => setBlockFilter(b)}
                   className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
                     blockFilter === b
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-emerald-500/25 text-emerald-100 border border-emerald-400/40 shadow-xs'
+                      : 'text-slate-300 hover:text-white border border-transparent'
                   }`}
                 >
                   {b === 'ALL' ? 'Semua' : b}
@@ -248,7 +248,7 @@ export function DuesView({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 bg-slate-50/40">
+                <tr className="border-b border-emerald-400/15 text-xs font-semibold text-emerald-200/80 bg-[#041610]/45">
                   <th className="px-4 md:px-6 py-3">Kavling</th>
                   <th className="px-4 py-3">Kepala Keluarga</th>
                   <th className="px-4 py-3">Status</th>
@@ -256,7 +256,7 @@ export function DuesView({
                   <th className="px-4 md:px-6 py-3 text-center">Dana Sosial</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-emerald-400/10">
                 {visiblePlots.map((plot) => {
                   const due = duesByPlot[plot.id];
                   const kasPaid = Boolean(due?.kasPaid);
@@ -264,16 +264,16 @@ export function DuesView({
                   const kasBusy = busyKey === `${plot.id}:kasPaid`;
                   const sosialBusy = busyKey === `${plot.id}:sosialPaid`;
                   return (
-                    <tr key={plot.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="px-4 md:px-6 py-2.5 font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                    <tr key={plot.id} className="hover:bg-white/5 transition-colors">
+                      <td className="px-4 md:px-6 py-2.5 font-mono text-xs font-semibold text-white tabular-nums whitespace-nowrap">
                         {plot.label}
                       </td>
-                      <td className="px-4 py-2.5 text-slate-800 truncate max-w-[220px]">
+                      <td className="px-4 py-2.5 text-slate-100 truncate max-w-[220px]">
                         {plot.resident?.headOfFamily || (
                           <span className="text-slate-400">Belum terdata</span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-500 whitespace-nowrap">
+                      <td className="px-4 py-2.5 text-xs text-slate-300 whitespace-nowrap">
                         {plot.status === 'TERISI' ? 'Terisi' : 'Kosong'}
                       </td>
                       <td className="px-4 py-2.5 text-center">
@@ -283,8 +283,8 @@ export function DuesView({
                           onClick={() => void onToggleDue(plot, 'kasPaid')}
                           className={`inline-flex items-center justify-center gap-1.5 min-w-[96px] px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors disabled:opacity-50 ${
                             kasPaid
-                              ? 'bg-emerald-50 border-emerald-400 text-emerald-800 hover:bg-emerald-100'
-                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'
+                              ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/30'
+                              : 'bg-white/5 border-white/15 text-slate-300 hover:border-emerald-300/40 hover:text-white'
                           }`}
                         >
                           {kasPaid && <Check className="w-3.5 h-3.5" />}
@@ -298,8 +298,8 @@ export function DuesView({
                           onClick={() => void onToggleDue(plot, 'sosialPaid')}
                           className={`inline-flex items-center justify-center gap-1.5 min-w-[96px] px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors disabled:opacity-50 ${
                             sosialPaid
-                              ? 'bg-sky-50 border-sky-400 text-sky-800 hover:bg-sky-100'
-                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'
+                              ? 'bg-sky-500/20 border-sky-400/50 text-sky-200 hover:bg-sky-500/30'
+                              : 'bg-white/5 border-white/15 text-slate-300 hover:border-sky-300/40 hover:text-white'
                           }`}
                         >
                           {sosialPaid && <Check className="w-3.5 h-3.5" />}

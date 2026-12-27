@@ -22,9 +22,12 @@ import {
 } from './data/defaultLayout';
 import { auth, checkIsAdmin, signInWithGoogle, signOutUser } from './firebase';
 import {
+  addAdminEmail,
   deleteActivity,
+  deleteAdminEmail,
   deletePlotAndResident,
   fetchActivities,
+  fetchAdminEmails,
   fetchCommunityConfig,
   fetchDuesForPeriod,
   fetchPlots,
@@ -40,6 +43,7 @@ import {
   getCurrentPeriod,
   type ActivityCategory,
   type ActivityDoc,
+  type AdminEmailDoc,
   type BlockId,
   type CommunityConfig,
   type DueDoc,
@@ -62,6 +66,7 @@ function NeighborhoodApp() {
   const [plots, setPlots] = useState<PlotDoc[]>(DEFAULT_PLOTS);
   const [hasPersistedData, setHasPersistedData] = useState(false);
   const [residentsByPlot, setResidentsByPlot] = useState<Record<string, ResidentDoc>>({});
+  const [adminEmails, setAdminEmails] = useState<AdminEmailDoc[]>([]);
   const [activities, setActivities] = useState<ActivityDoc[]>(DEFAULT_ACTIVITIES);
 
   const [period, setPeriod] = useState<string>(getCurrentPeriod());
@@ -148,10 +153,11 @@ function NeighborhoodApp() {
     };
   }, [showNotice]);
 
-  // Load admin-only PII residents once verified
+  // Load admin-only PII residents & admin email allowlist once verified
   useEffect(() => {
     if (!authReady || !isAdmin) {
       setResidentsByPlot({});
+      setAdminEmails([]);
       return;
     }
     let active = true;
@@ -169,6 +175,13 @@ function NeighborhoodApp() {
           console.error(err);
           showNotice('error', 'Gagal memuat data kepala keluarga.');
         }
+      });
+    void fetchAdminEmails()
+      .then((list) => {
+        if (active) setAdminEmails(list);
+      })
+      .catch((err) => {
+        if (active) console.error(err);
       });
     return () => {
       active = false;
@@ -238,9 +251,9 @@ function NeighborhoodApp() {
       const signedInUser = await signInWithGoogle();
       const adminFlag = await checkIsAdmin(signedInUser);
       if (adminFlag) {
-        showNotice('success', 'Berhasil masuk sebagai Admin RT.');
+        showNotice('success', 'Berhasil masuk sebagai Admin.');
       } else {
-        showNotice('error', 'Akun ini belum terdaftar sebagai Admin RT.');
+        showNotice('error', 'Akun ini belum terdaftar sebagai Admin.');
       }
     } catch {
       showNotice('error', 'Proses masuk dibatalkan atau gagal.');
@@ -255,6 +268,7 @@ function NeighborhoodApp() {
       await signOutUser();
       setIsAdmin(false);
       setResidentsByPlot({});
+      setAdminEmails([]);
       setDuesByPlot({});
       showNotice('success', 'Anda telah keluar.');
     } finally {
@@ -396,6 +410,31 @@ function NeighborhoodApp() {
     }
   };
 
+  const handleAddAdminEmail = async (payload: {
+    email: string;
+    displayName: string;
+    plotId: string;
+  }) => {
+    if (!user || !isAdmin) return;
+    const saved = await addAdminEmail(user.uid, payload);
+    setAdminEmails((prev) => {
+      const exists = prev.some((a) => a.email === saved.email);
+      return exists ? prev.map((a) => (a.email === saved.email ? saved : a)) : [...prev, saved];
+    });
+    showNotice('success', `${saved.displayName} (${saved.email}) diaktifkan sebagai Admin.`);
+  };
+
+  const handleDeleteAdminEmail = async (email: string) => {
+    if (!user || !isAdmin) return;
+    try {
+      await deleteAdminEmail(email);
+      setAdminEmails((prev) => prev.filter((a) => a.email !== email));
+      showNotice('success', 'Akses admin dicabut.');
+    } catch {
+      showNotice('error', 'Gagal mencabut akses admin.');
+    }
+  };
+
   const openEditModal = (plot: PlotView) => {
     setEditingPlot(plot);
     setModalDefaultBlock(plot.block);
@@ -415,7 +454,7 @@ function NeighborhoodApp() {
   }, [plots]);
 
   return (
-    <div className="min-h-screen flex flex-col text-slate-900">
+    <div className="min-h-screen flex flex-col text-slate-100">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -444,10 +483,10 @@ function NeighborhoodApp() {
         <div className="mb-6 flex items-center gap-4 md:gap-6">
           <LogoWithGlow className="h-24 sm:h-28 md:h-32" />
           <div className="min-w-0">
-            <h1 className="text-xl md:text-3xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-xl md:text-3xl font-bold tracking-tight text-white">
               Sistem Denah &amp; Data Warga Perumahan
             </h1>
-            <p className="text-sm text-slate-600 mt-0.5">
+            <p className="text-sm text-emerald-200/80 mt-0.5">
               Group Ngopi Tujuh/Delapan GPR <span aria-hidden="true">·</span> {config.name}
             </p>
           </div>
@@ -456,10 +495,10 @@ function NeighborhoodApp() {
         {loadingPublic ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-4 space-y-4">
-              <div className="h-52 bg-white border border-slate-200 rounded-xl animate-pulse" />
-              <div className="h-44 bg-white border border-slate-200 rounded-xl animate-pulse" />
+              <div className="h-52 bg-emerald-950/50 border border-emerald-400/15 rounded-xl animate-pulse" />
+              <div className="h-44 bg-emerald-950/50 border border-emerald-400/15 rounded-xl animate-pulse" />
             </div>
-            <div className="lg:col-span-8 h-[520px] bg-white border border-slate-200 rounded-xl animate-pulse" />
+            <div className="lg:col-span-8 h-[520px] bg-emerald-950/50 border border-emerald-400/15 rounded-xl animate-pulse" />
           </div>
         ) : activeTab === 'map' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -501,10 +540,13 @@ function NeighborhoodApp() {
         ) : activeTab === 'directory' ? (
           <DirectoryView
             plots={plotViews}
+            adminEmails={adminEmails}
             isAdmin={isAdmin}
             onSignIn={() => void handleSignIn()}
             onEditPlot={openEditModal}
             onAddPlot={() => openAddModal('M7')}
+            onAddAdminEmail={handleAddAdminEmail}
+            onDeleteAdminEmail={handleDeleteAdminEmail}
           />
         ) : activeTab === 'dues' ? (
           <DuesView
@@ -530,13 +572,13 @@ function NeighborhoodApp() {
         )}
       </main>
 
-      <footer className="border-t border-emerald-900/10 bg-white/45 backdrop-blur-md mt-10">
-        <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <footer className="border-t border-emerald-400/15 bg-[#041b14]/55 backdrop-blur-md mt-10">
+        <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/70">
           <div className="inline-flex items-center gap-2.5">
             <LogoWithGlow className="h-8" />
             <span>Group Ngopi Tujuh/Delapan GPR · Peta Denah &amp; Data Warga Blok M7 &amp; M8</span>
           </div>
-          <span>Data kontak penghuni dilindungi khusus untuk pengelola RT</span>
+          <span>Data kontak penghuni dilindungi khusus untuk pengelola</span>
         </div>
       </footer>
 

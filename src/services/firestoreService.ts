@@ -15,12 +15,14 @@ import {
 import { DEFAULT_ACTIVITIES, DEFAULT_CONFIG, DEFAULT_PLOTS, DEFAULT_RESIDENTS } from '../data/defaultLayout';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
+  EMAIL_ID_PATTERN,
   FIELD_LIMITS,
   ID_PATTERN,
   PERIOD_PATTERN,
   PLOT_NUMBER_PATTERN,
   type ActivityCategory,
   type ActivityDoc,
+  type AdminEmailDoc,
   type BlockId,
   type CommunityConfig,
   type DueDoc,
@@ -559,6 +561,73 @@ export async function deleteActivity(id: string): Promise<void> {
     await deleteDoc(doc(db, 'activities', id));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `activities/${id}`);
+  }
+}
+
+export async function fetchAdminEmails(): Promise<AdminEmailDoc[]> {
+  const path = 'adminEmails';
+  try {
+    const q = query(collection(db, path), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        email: d.id,
+        displayName: String(data.displayName ?? ''),
+        plotId: String(data.plotId ?? ''),
+        ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+        createdAt: data.createdAt,
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function addAdminEmail(
+  uid: string,
+  payload: { email: string; displayName: string; plotId: string },
+): Promise<AdminEmailDoc> {
+  const email = payload.email.trim().toLowerCase();
+  const displayName = sanitizeStr(payload.displayName, FIELD_LIMITS.headOfFamilyMax);
+  const plotId = sanitizeStr(payload.plotId, FIELD_LIMITS.plotIdMax);
+
+  if (!EMAIL_ID_PATTERN.test(email) || email.length > FIELD_LIMITS.idMax) {
+    throw new Error('Format email Google tidak valid.');
+  }
+  if (!displayName) {
+    throw new Error('Nama admin wajib diisi.');
+  }
+  if (!isValidId(plotId)) {
+    throw new Error('ID kavling tidak valid.');
+  }
+
+  try {
+    await setDoc(doc(db, 'adminEmails', email), {
+      email,
+      displayName,
+      plotId,
+      ownerId: uid,
+      createdAt: serverTimestamp(),
+    });
+    return {
+      email,
+      displayName,
+      plotId,
+      ownerId: uid,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `adminEmails/${email}`);
+  }
+}
+
+export async function deleteAdminEmail(email: string): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!EMAIL_ID_PATTERN.test(cleanEmail)) return;
+  try {
+    await deleteDoc(doc(db, 'adminEmails', cleanEmail));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `adminEmails/${cleanEmail}`);
   }
 }
 

@@ -8,6 +8,15 @@ export type TabId = 'map' | 'directory' | 'dues' | 'activities';
 
 export const ADMIN_EMAIL = 'ponco.hadi@gmail.com';
 
+// Penghuni yang ditunjuk sebagai Admin: Ponco Hadi M. (M7-33) & Arif Pratama P. (M8-14)
+export const DESIGNATED_ADMIN_PLOT_IDS = new Set<string>(['M7-33', 'M8-14']);
+
+export function isDesignatedAdminPlot(plotId: string): boolean {
+  return DESIGNATED_ADMIN_PLOT_IDS.has(plotId);
+}
+
+export const EMAIL_ID_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+
 // Synced verbatim with firebase-blueprint.json & firestore.rules
 export const FIELD_LIMITS = {
   idMax: 128,
@@ -98,6 +107,14 @@ export interface ActivityDoc {
   createdAt?: unknown;
   updatedAt?: unknown;
   isPersisted: boolean;
+}
+
+export interface AdminEmailDoc {
+  email: string;
+  displayName: string;
+  plotId: string;
+  ownerId?: string;
+  createdAt?: unknown;
 }
 
 export interface PlotView extends PlotDoc {
