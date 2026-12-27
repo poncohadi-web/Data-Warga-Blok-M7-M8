@@ -494,7 +494,20 @@ function NeighborhoodApp() {
   }, [plots]);
 
   return (
-    <div className="min-h-screen flex flex-col text-slate-100">
+    <div className="relative min-h-screen flex flex-col text-slate-100">
+      {/* Subtle fixed logo watermark visible behind translucent panels */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center overflow-hidden select-none"
+      >
+        <img
+          src="/assets/logo-ngopi-light.png"
+          alt=""
+          referrerPolicy="no-referrer"
+          className="w-[min(84vw,680px)] max-h-[82vh] aspect-[559/510] object-contain opacity-[0.07]"
+        />
+      </div>
+
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -527,7 +540,7 @@ function NeighborhoodApp() {
         </div>
       )}
 
-      <main className="flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-6 py-6 md:py-8">
+      <main className="relative z-10 flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-6 py-6 md:py-8">
         <div className="mb-6 flex items-center gap-4 md:gap-6">
           <LogoWithGlow className="h-24 sm:h-28 md:h-32" />
           <div className="min-w-0">
@@ -620,7 +633,7 @@ function NeighborhoodApp() {
         )}
       </main>
 
-      <footer className="border-t border-emerald-400/15 bg-[#041b14]/55 backdrop-blur-md mt-10">
+      <footer className="relative z-10 border-t border-emerald-400/15 bg-[#041b14]/55 backdrop-blur-md mt-10">
         <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/70">
           <div className="inline-flex items-center gap-2.5">
             <LogoWithGlow className="h-8" />
