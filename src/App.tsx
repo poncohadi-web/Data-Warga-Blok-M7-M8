@@ -554,12 +554,38 @@ function NeighborhoodApp() {
             </div>
           </div>
 
-          <div className="w-full lg:w-[460px] xl:w-[580px] shrink-0 rounded-xl overflow-hidden border border-amber-400/30 shadow-lg shadow-black/35">
+          <div
+            role="img"
+            aria-label="Visi Grand Permata Residence Blok M7 & M8 — Terus Bergerak Maju, Ciptakan Lingkungan yang Bersih, Aman dan Sehat"
+            className="relative w-full lg:w-[460px] xl:w-[580px] aspect-[709/172] shrink-0 rounded-xl overflow-hidden border border-amber-400/30 shadow-lg shadow-black/35 select-none"
+          >
             <img
-              src="/assets/aistudio/Visi_820796ae.png"
-              alt="Visi Grand Permata Residence Blok M7 & M8 — Terus Bergerak Maju, Ciptakan Lingkungan yang Bersih, Aman dan Sehat"
+              src="/assets/visi-bg.png"
+              alt=""
+              aria-hidden="true"
               referrerPolicy="no-referrer"
-              className="w-full h-auto block"
+              className="w-full h-full object-cover block"
+            />
+            <img
+              src="/assets/visi-terus.png"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="visi-word-anim visi-word-delay-1 pointer-events-none absolute inset-0 w-full h-full object-cover"
+            />
+            <img
+              src="/assets/visi-bergerak.png"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="visi-word-anim visi-word-delay-2 pointer-events-none absolute inset-0 w-full h-full object-cover"
+            />
+            <img
+              src="/assets/visi-maju.png"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="visi-word-anim visi-word-delay-3 pointer-events-none absolute inset-0 w-full h-full object-cover"
             />
           </div>
         </div>
