@@ -92,9 +92,10 @@ function NeighborhoodApp() {
 
   const showNotice = useCallback((type: 'success' | 'error', text: string) => {
     setNotice({ type, text });
+    const duration = type === 'error' ? 9000 : 4000;
     window.setTimeout(() => {
       setNotice((prev) => (prev?.text === text ? null : prev));
-    }, 4000);
+    }, duration);
   }, []);
 
   // Auth listener
@@ -245,18 +246,57 @@ function NeighborhoodApp() {
     return set;
   }, [plotViews, searchQuery, blockFilter, statusFilter, isAdmin]);
 
+  const getAuthErrorMessage = (err: unknown): string => {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code ?? '')
+        : '';
+    switch (code) {
+      case 'auth/popup-blocked':
+        return 'Pop-up login diblokir browser. Izinkan pop-up untuk situs ini atau buka aplikasi di tab baru. (auth/popup-blocked)';
+      case 'auth/popup-closed-by-user':
+        return 'Jendela login Google ditutup sebelum selesai. Coba klik Masuk Admin lagi. (auth/popup-closed-by-user)';
+      case 'auth/cancelled-popup-request':
+        return 'Permintaan login sebelumnya dibatalkan. Silakan klik Masuk Admin sekali lagi. (auth/cancelled-popup-request)';
+      case 'auth/unauthorized-domain':
+        return `Domain "${window.location.hostname}" belum diizinkan di Firebase Authentication. Tambahkan di Authorized Domains. (auth/unauthorized-domain)`;
+      case 'auth/operation-not-allowed':
+        return 'Login Google belum diaktifkan di Firebase Console. (auth/operation-not-allowed)';
+      case 'auth/network-request-failed':
+        return 'Koneksi ke layanan login Google gagal. Periksa internet Anda. (auth/network-request-failed)';
+      case 'auth/web-storage-unsupported':
+        return 'Browser memblokir penyimpanan sesi. Buka aplikasi di tab baru atau aktifkan cookie pihak ketiga. (auth/web-storage-unsupported)';
+      default:
+        return code
+          ? `Gagal masuk (${code}). Coba buka aplikasi di tab baru atau izinkan pop-up.`
+          : 'Proses masuk dibatalkan atau gagal. Coba izinkan pop-up atau buka aplikasi di tab baru.';
+    }
+  };
+
   const handleSignIn = async () => {
     setAuthBusy(true);
     try {
       const signedInUser = await signInWithGoogle();
       const adminFlag = await checkIsAdmin(signedInUser);
+      setUser(signedInUser);
+      setIsAdmin(adminFlag);
+      setAuthReady(true);
       if (adminFlag) {
-        showNotice('success', 'Berhasil masuk sebagai Admin.');
+        showNotice('success', `Berhasil masuk sebagai Admin (${signedInUser.email ?? ''}).`);
+      } else if (!signedInUser.emailVerified) {
+        showNotice(
+          'error',
+          `Email ${signedInUser.email ?? '(tidak diketahui)'} belum terverifikasi oleh Google sehingga tidak bisa masuk sebagai Admin.`,
+        );
       } else {
-        showNotice('error', 'Akun ini belum terdaftar sebagai Admin.');
+        showNotice(
+          'error',
+          `Akun ${signedInUser.email ?? '(tidak diketahui)'} belum terdaftar sebagai Admin. Gunakan ponco.hadi@gmail.com atau email admin terdaftar.`,
+        );
       }
-    } catch {
-      showNotice('error', 'Proses masuk dibatalkan atau gagal.');
+    } catch (err) {
+      console.error('Google sign-in error:', err);
+      showNotice('error', getAuthErrorMessage(err));
     } finally {
       setAuthBusy(false);
     }
@@ -469,13 +509,21 @@ function NeighborhoodApp() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 text-xs font-semibold rounded-lg border shadow-sm transition-all ${
+          className={`fixed bottom-5 right-5 z-50 max-w-md px-4 py-2.5 text-xs font-semibold rounded-lg border shadow-lg transition-all flex items-start gap-3 ${
             notice.type === 'success'
-              ? 'bg-emerald-950 text-emerald-50 border-emerald-800'
-              : 'bg-red-950 text-red-50 border-red-800'
+              ? 'bg-emerald-950/95 text-emerald-50 border-emerald-500/40'
+              : 'bg-red-950/95 text-red-50 border-red-400/40'
           }`}
         >
-          {notice.text}
+          <span className="leading-relaxed">{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label="Tutup pesan"
+            className="opacity-70 hover:opacity-100 shrink-0 leading-none text-sm"
+          >
+            ×
+          </button>
         </div>
       )}
 
