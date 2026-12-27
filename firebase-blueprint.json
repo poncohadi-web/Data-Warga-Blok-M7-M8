@@ -370,6 +370,67 @@
         }
       },
       "required": ["email", "displayName", "plotId", "ownerId", "createdAt"]
+    },
+    "DocumentationItem": {
+      "title": "DocumentationItem",
+      "description": "Public neighborhood photo, direct video, or YouTube link documentation entry.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Documentation title."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["PHOTO", "YOUTUBE", "VIDEO"],
+          "description": "Kind of media asset or link."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https://[^\\s]+$",
+          "description": "HTTPS URL for photo, video, or YouTube link."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Optional caption or description."
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$",
+          "description": "Optional event date in YYYY-MM-DD format."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility for neighborhood documentation."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who created this entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["title", "mediaType", "mediaUrl", "description", "eventDate", "visibility", "ownerId", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -399,7 +460,11 @@
     },
     "/adminEmails/{emailId}": {
       "schema": { "$ref": "#/entities/AdminEmail" },
-      "description": "Restricted allowlist of verified Google email addresses granted Admin RT privileges."
+      "description": "Restricted allowlist of verified Google email addresses granted Admin privileges."
+    },
+    "/documentations/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentationItem" },
+      "description": "Public neighborhood gallery of photos, videos, and YouTube links."
     }
   }
 }

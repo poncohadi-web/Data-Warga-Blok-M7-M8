@@ -1,4 +1,11 @@
-import type { ActivityDoc, BlockId, CommunityConfig, PlotDoc, ResidentDoc } from '../types';
+import type {
+  ActivityDoc,
+  BlockId,
+  CommunityConfig,
+  DocumentationDoc,
+  PlotDoc,
+  ResidentDoc,
+} from '../types';
 
 export const DEFAULT_CONFIG: CommunityConfig = {
   id: 'community',
@@ -129,6 +136,19 @@ export const DEFAULT_ACTIVITIES: ActivityDoc[] = [
     location: 'Lingkungan Blok M7, M8 & Pusat Pompa Air',
     description: 'Pembersihan saluran air, jalan pertigaan utama, dan perawatan fasilitas bersama.',
     category: 'KERJA_BHAKTI',
+    visibility: 'public',
+    isPersisted: false,
+  },
+];
+
+export const DEFAULT_DOCUMENTATIONS: DocumentationDoc[] = [
+  {
+    id: 'dok-video-dokumenter-gpr-m7-m8',
+    title: 'Video Dokumenter Grand Permata Residence (GPR) Blok M7 & M8',
+    mediaType: 'YOUTUBE',
+    mediaUrl: 'https://youtu.be/NFjqTRYUSy0?si=HZHf_d6L2YuGk1cT',
+    description: 'Kumpulan kejadian di lingkungan Blok M7 & M8',
+    eventDate: '',
     visibility: 'public',
     isPersisted: false,
   },

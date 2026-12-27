@@ -195,6 +195,28 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidDocumentation(data) {
+      return data.keys().hasAll([
+          'title', 'mediaType', 'mediaUrl', 'description',
+          'eventDate', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'mediaType', 'mediaUrl', 'description',
+          'eventDate', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.mediaType is string && data.mediaType in ['PHOTO', 'YOUTUBE', 'VIDEO']
+        && data.mediaUrl is string && data.mediaUrl.size() >= 8 && data.mediaUrl.size() <= 500
+        && data.mediaUrl.matches('^https://[^\\s]+$')
+        && data.description is string && data.description.size() <= 400
+        && data.eventDate is string && data.eventDate.size() <= 10
+        && data.eventDate.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+        && data.visibility == 'public'
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // ------------------------------------------------------------------
     // /config/community (Public non-PII dues & neighborhood settings)
     // ------------------------------------------------------------------
@@ -370,6 +392,32 @@ service cloud.firestore {
         && isValidEmailId(emailId)
         && emailId != 'ponco.hadi@gmail.com'
         && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /documentations/{docId} (Public Photo, Video & YouTube Gallery)
+    // ------------------------------------------------------------------
+    match /documentations/{docId} {
+      allow get: if isValidId(docId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(docId)
+        && isValidDocumentation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(docId)
+        && isValidDocumentation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'mediaType', 'mediaUrl', 'description', 'eventDate', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(docId) && isAdmin();
     }
   }
 }

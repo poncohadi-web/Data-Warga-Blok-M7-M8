@@ -4,7 +4,9 @@ export type PlotStatus = 'TERISI' | 'KOSONG' | 'FASILITAS';
 
 export type ActivityCategory = 'ARISAN' | 'KERJA_BHAKTI' | 'RAPAT' | 'LAINNYA';
 
-export type TabId = 'map' | 'directory' | 'dues' | 'activities';
+export type DocumentationMediaType = 'PHOTO' | 'YOUTUBE' | 'VIDEO';
+
+export type TabId = 'map' | 'directory' | 'dues' | 'activities' | 'documentation';
 
 export const ADMIN_EMAIL = 'ponco.hadi@gmail.com';
 
@@ -32,6 +34,9 @@ export const FIELD_LIMITS = {
   activityScheduleMax: 100,
   activityLocationMax: 120,
   activityDescriptionMax: 300,
+  docTitleMax: 120,
+  docUrlMax: 500,
+  docDescriptionMax: 400,
   maxAmount: 10_000_000,
   maxOccupants: 50,
   maxSortOrder: 1000,
@@ -117,6 +122,20 @@ export interface AdminEmailDoc {
   createdAt?: unknown;
 }
 
+export interface DocumentationDoc {
+  id: string;
+  title: string;
+  mediaType: DocumentationMediaType;
+  mediaUrl: string;
+  description: string;
+  eventDate: string; // YYYY-MM-DD or ''
+  visibility: 'public';
+  ownerId?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+  isPersisted?: boolean;
+}
+
 export interface PlotView extends PlotDoc {
   resident?: ResidentDoc;
 }
@@ -155,6 +174,75 @@ export function formatPeriodLabel(period: string): string {
   const [year, month] = period.split('-').map(Number);
   const date = new Date(year, month - 1, 1);
   return new Intl.DateTimeFormat('id-ID', {
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
+export const HTTPS_URL_PATTERN = /^https:\/\/[^\s]+$/;
+export const EVENT_DATE_PATTERN = /^(\d{4}-\d{2}-\d{2})?$/;
+
+export function extractYouTubeVideoId(url: string): string | null {
+  const trimmed = url.trim();
+  if (!HTTPS_URL_PATTERN.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    let candidate = '';
+    if (host === 'youtu.be') {
+      candidate = parsed.pathname.split('/').filter(Boolean)[0] ?? '';
+    } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      if (parsed.pathname === '/watch') {
+        candidate = parsed.searchParams.get('v') ?? '';
+      } else {
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (parts[0] === 'embed' || parts[0] === 'shorts' || parts[0] === 'live') {
+          candidate = parts[1] ?? '';
+        }
+      }
+    }
+    return /^[a-zA-Z0-9_-]{11}$/.test(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolvePhotoPreviewUrl(url: string): string {
+  const trimmed = url.trim();
+  if (!HTTPS_URL_PATTERN.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.hostname.toLowerCase() === 'drive.google.com') {
+      const fileMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const id = fileMatch?.[1] ?? parsed.searchParams.get('id') ?? '';
+      if (/^[a-zA-Z0-9_-]{10,}$/.test(id)) {
+        return `https://drive.google.com/thumbnail?id=${id}&sz=w1200`;
+      }
+    }
+  } catch {
+    return '';
+  }
+  return trimmed;
+}
+
+export function isDirectVideoFileUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!HTTPS_URL_PATTERN.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+export function formatEventDateLabel(dateStr: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
     month: 'long',
     year: 'numeric',
   }).format(date);

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivitiesView } from './components/ActivitiesView';
 import { DetailPanel } from './components/DetailPanel';
 import { DirectoryView } from './components/DirectoryView';
+import { DocumentationView } from './components/DocumentationView';
 import { DuesView } from './components/DuesView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
@@ -17,6 +18,7 @@ import { PlotEditorModal } from './components/PlotEditorModal';
 import {
   DEFAULT_ACTIVITIES,
   DEFAULT_CONFIG,
+  DEFAULT_DOCUMENTATIONS,
   DEFAULT_PLOTS,
   DEFAULT_RESIDENTS,
 } from './data/defaultLayout';
@@ -25,18 +27,22 @@ import {
   addAdminEmail,
   deleteActivity,
   deleteAdminEmail,
+  deleteDocumentation,
   deletePlotAndResident,
   fetchActivities,
   fetchAdminEmails,
   fetchCommunityConfig,
+  fetchDocumentations,
   fetchDuesForPeriod,
   fetchPlots,
   fetchResidentsForAdmin,
   initializeStructuralLayout,
   saveActivity,
   saveCommunityConfig,
+  saveDocumentation,
   saveDueToggle,
   savePlotAndResident,
+  type SaveDocumentationInput,
   type SavePlotResidentInput,
 } from './services/firestoreService';
 import {
@@ -46,6 +52,7 @@ import {
   type AdminEmailDoc,
   type BlockId,
   type CommunityConfig,
+  type DocumentationDoc,
   type DueDoc,
   type PlotDoc,
   type PlotStatus,
@@ -68,6 +75,7 @@ function NeighborhoodApp() {
   const [residentsByPlot, setResidentsByPlot] = useState<Record<string, ResidentDoc>>({});
   const [adminEmails, setAdminEmails] = useState<AdminEmailDoc[]>([]);
   const [activities, setActivities] = useState<ActivityDoc[]>(DEFAULT_ACTIVITIES);
+  const [documentations, setDocumentations] = useState<DocumentationDoc[]>(DEFAULT_DOCUMENTATIONS);
 
   const [period, setPeriod] = useState<string>(getCurrentPeriod());
   const [duesByPlot, setDuesByPlot] = useState<Record<string, DueDoc>>({});
@@ -76,6 +84,7 @@ function NeighborhoodApp() {
   const [initializingLayout, setInitializingLayout] = useState(false);
   const [savingPlot, setSavingPlot] = useState(false);
   const [savingActivity, setSavingActivity] = useState(false);
+  const [savingDoc, setSavingDoc] = useState(false);
   const [dueBusyKey, setDueBusyKey] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,10 +125,11 @@ function NeighborhoodApp() {
     async function loadPublic() {
       setLoadingPublic(true);
       try {
-        const [loadedConfig, loadedPlots, loadedActivities] = await Promise.all([
+        const [loadedConfig, loadedPlots, loadedActivities, loadedDocs] = await Promise.all([
           fetchCommunityConfig(),
           fetchPlots(),
           fetchActivities(),
+          fetchDocumentations(),
         ]);
         if (!active) return;
 
@@ -138,6 +148,14 @@ function NeighborhoodApp() {
           setActivities(loadedActivities);
         } else {
           setActivities(DEFAULT_ACTIVITIES);
+        }
+
+        if (loadedDocs.length > 0) {
+          const loadedIds = new Set(loadedDocs.map((d) => d.id));
+          const missingDefaults = DEFAULT_DOCUMENTATIONS.filter((d) => !loadedIds.has(d.id));
+          setDocumentations([...loadedDocs, ...missingDefaults]);
+        } else {
+          setDocumentations(DEFAULT_DOCUMENTATIONS);
         }
       } catch (err) {
         if (active) {
@@ -450,6 +468,40 @@ function NeighborhoodApp() {
     }
   };
 
+  const handleSaveDocumentation = async (input: SaveDocumentationInput) => {
+    if (!user || !isAdmin) return;
+    setSavingDoc(true);
+    try {
+      const saved = await saveDocumentation(user.uid, input);
+      setDocumentations((prev) => {
+        const exists = prev.some((d) => d.id === saved.id);
+        const next = exists ? prev.map((d) => (d.id === saved.id ? saved : d)) : [saved, ...prev];
+        return next.sort((a, b) => {
+          if (a.eventDate && b.eventDate && a.eventDate !== b.eventDate) {
+            return b.eventDate.localeCompare(a.eventDate);
+          }
+          if (a.eventDate && !b.eventDate) return -1;
+          if (!a.eventDate && b.eventDate) return 1;
+          return b.id.localeCompare(a.id);
+        });
+      });
+      showNotice('success', `Dokumentasi "${saved.title}" tersimpan.`);
+    } finally {
+      setSavingDoc(false);
+    }
+  };
+
+  const handleDeleteDocumentation = async (id: string) => {
+    if (!user || !isAdmin) return;
+    try {
+      await deleteDocumentation(id);
+      setDocumentations((prev) => prev.filter((d) => d.id !== id));
+      showNotice('success', 'Dokumentasi berhasil dihapus.');
+    } catch {
+      showNotice('error', 'Gagal menghapus dokumentasi.');
+    }
+  };
+
   const handleAddAdminEmail = async (payload: {
     email: string;
     displayName: string;
@@ -659,13 +711,21 @@ function NeighborhoodApp() {
             onToggleDue={handleToggleDue}
             onSaveConfig={handleSaveConfig}
           />
-        ) : (
+        ) : activeTab === 'activities' ? (
           <ActivitiesView
             activities={activities}
             isAdmin={isAdmin}
             saving={savingActivity}
             onSaveActivity={handleSaveActivity}
             onDeleteActivity={handleDeleteActivity}
+          />
+        ) : (
+          <DocumentationView
+            items={documentations}
+            isAdmin={isAdmin}
+            saving={savingDoc}
+            onSaveItem={handleSaveDocumentation}
+            onDeleteItem={handleDeleteDocumentation}
           />
         )}
       </main>

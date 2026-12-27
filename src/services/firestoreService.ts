@@ -12,19 +12,30 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { DEFAULT_ACTIVITIES, DEFAULT_CONFIG, DEFAULT_PLOTS, DEFAULT_RESIDENTS } from '../data/defaultLayout';
+import {
+  DEFAULT_ACTIVITIES,
+  DEFAULT_CONFIG,
+  DEFAULT_DOCUMENTATIONS,
+  DEFAULT_PLOTS,
+  DEFAULT_RESIDENTS,
+} from '../data/defaultLayout';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
   EMAIL_ID_PATTERN,
+  EVENT_DATE_PATTERN,
   FIELD_LIMITS,
+  HTTPS_URL_PATTERN,
   ID_PATTERN,
   PERIOD_PATTERN,
   PLOT_NUMBER_PATTERN,
+  extractYouTubeVideoId,
   type ActivityCategory,
   type ActivityDoc,
   type AdminEmailDoc,
   type BlockId,
   type CommunityConfig,
+  type DocumentationDoc,
+  type DocumentationMediaType,
   type DueDoc,
   type PlotDoc,
   type PlotStatus,
@@ -687,6 +698,19 @@ export async function initializeStructuralLayout(
       updatedAt: serverTimestamp(),
     });
   }
+  for (const item of DEFAULT_DOCUMENTATIONS) {
+    batch.set(doc(db, 'documentations', item.id), {
+      title: item.title,
+      mediaType: item.mediaType,
+      mediaUrl: item.mediaUrl,
+      description: item.description,
+      eventDate: item.eventDate,
+      visibility: 'public',
+      ownerId: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
   try {
     await batch.commit();
     return {
@@ -695,5 +719,134 @@ export async function initializeStructuralLayout(
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'plots');
+  }
+}
+
+export async function fetchDocumentations(): Promise<DocumentationDoc[]> {
+  const path = 'documentations';
+  try {
+    const q = query(
+      collection(db, path),
+      where('visibility', '==', 'public'),
+      limit(QUERY_LIMIT),
+    );
+    const snap = await getDocs(q);
+    const items: DocumentationDoc[] = snap.docs.map((d) => {
+      const data = d.data();
+      const mediaType: DocumentationMediaType =
+        data.mediaType === 'PHOTO' ||
+        data.mediaType === 'YOUTUBE' ||
+        data.mediaType === 'VIDEO'
+          ? data.mediaType
+          : 'PHOTO';
+      return {
+        id: d.id,
+        title: typeof data.title === 'string' ? data.title : '',
+        mediaType,
+        mediaUrl: typeof data.mediaUrl === 'string' ? data.mediaUrl : '',
+        description: typeof data.description === 'string' ? data.description : '',
+        eventDate: typeof data.eventDate === 'string' ? data.eventDate : '',
+        visibility: 'public',
+        ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+        isPersisted: true,
+      };
+    });
+    return items.sort((a, b) => {
+      if (a.eventDate && b.eventDate && a.eventDate !== b.eventDate) {
+        return b.eventDate.localeCompare(a.eventDate);
+      }
+      if (a.eventDate && !b.eventDate) return -1;
+      if (!a.eventDate && b.eventDate) return 1;
+      return b.id.localeCompare(a.id);
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export interface SaveDocumentationInput {
+  id: string;
+  title: string;
+  mediaType: DocumentationMediaType;
+  mediaUrl: string;
+  description: string;
+  eventDate: string;
+  isPersisted: boolean;
+}
+
+export async function saveDocumentation(
+  uid: string,
+  input: SaveDocumentationInput,
+): Promise<DocumentationDoc> {
+  if (!isValidId(input.id)) {
+    throw new Error('ID dokumentasi tidak valid.');
+  }
+  const title = sanitizeStr(input.title, FIELD_LIMITS.docTitleMax);
+  const mediaUrl = sanitizeStr(input.mediaUrl, FIELD_LIMITS.docUrlMax);
+  const description = sanitizeStr(input.description, FIELD_LIMITS.docDescriptionMax);
+  const eventDate = input.eventDate.trim();
+
+  if (!title) {
+    throw new Error('Judul dokumentasi wajib diisi.');
+  }
+  if (!HTTPS_URL_PATTERN.test(mediaUrl) || mediaUrl.length < 8) {
+    throw new Error('URL media wajib diawali https:// dan valid tanpa spasi.');
+  }
+  if (input.mediaType === 'YOUTUBE' && !extractYouTubeVideoId(mediaUrl)) {
+    throw new Error('Link YouTube tidak dikenali. Gunakan tautan youtube.com/watch?v=... atau youtu.be/...');
+  }
+  if (!EVENT_DATE_PATTERN.test(eventDate)) {
+    throw new Error('Format tanggal kegiatan tidak valid.');
+  }
+
+  const path = `documentations/${input.id}`;
+  try {
+    const ref = doc(db, 'documentations', input.id);
+    if (input.isPersisted) {
+      await updateDoc(ref, {
+        title,
+        mediaType: input.mediaType,
+        mediaUrl,
+        description,
+        eventDate,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        title,
+        mediaType: input.mediaType,
+        mediaUrl,
+        description,
+        eventDate,
+        visibility: 'public',
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return {
+      id: input.id,
+      title,
+      mediaType: input.mediaType,
+      mediaUrl,
+      description,
+      eventDate,
+      visibility: 'public',
+      ownerId: uid,
+      isPersisted: true,
+    };
+  } catch (error) {
+    handleFirestoreError(error, input.isPersisted ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function deleteDocumentation(id: string): Promise<void> {
+  if (!isValidId(id)) return;
+  try {
+    await deleteDoc(doc(db, 'documentations', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `documentations/${id}`);
   }
 }

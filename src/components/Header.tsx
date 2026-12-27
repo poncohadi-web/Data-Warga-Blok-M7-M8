@@ -18,6 +18,7 @@ const NAV_ITEMS: { id: TabId; label: string }[] = [
   { id: 'directory', label: 'Data Warga' },
   { id: 'dues', label: 'Iuran' },
   { id: 'activities', label: 'Kegiatan' },
+  { id: 'documentation', label: 'Dokumentasi' },
 ];
 
 export function Header({
