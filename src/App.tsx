@@ -541,15 +541,26 @@ function NeighborhoodApp() {
       )}
 
       <main className="relative z-10 flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-6 py-6 md:py-8">
-        <div className="mb-6 flex items-center gap-4 md:gap-6">
-          <LogoWithGlow className="h-24 sm:h-28 md:h-32" />
-          <div className="min-w-0">
-            <h1 className="text-xl md:text-3xl font-bold tracking-tight text-white">
-              Sistem Denah &amp; Data Warga Perumahan
-            </h1>
-            <p className="text-sm text-emerald-200/80 mt-0.5">
-              Group Ngopi Tujuh/Delapan GPR <span aria-hidden="true">·</span> {config.name}
-            </p>
+        <div className="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 md:gap-6">
+          <div className="flex items-center gap-4 md:gap-6 min-w-0">
+            <LogoWithGlow className="h-24 sm:h-28 md:h-32" />
+            <div className="min-w-0">
+              <h1 className="text-xl md:text-3xl font-bold tracking-tight text-white">
+                Sistem Denah &amp; Data Warga Perumahan
+              </h1>
+              <p className="text-sm text-emerald-200/80 mt-0.5">
+                Group Ngopi Tujuh/Delapan GPR <span aria-hidden="true">·</span> {config.name}
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full lg:w-[460px] xl:w-[580px] shrink-0 rounded-xl overflow-hidden border border-amber-400/30 shadow-lg shadow-black/35">
+            <img
+              src="/assets/aistudio/Visi_820796ae.png"
+              alt="Visi Grand Permata Residence Blok M7 & M8 — Terus Bergerak Maju, Ciptakan Lingkungan yang Bersih, Aman dan Sehat"
+              referrerPolicy="no-referrer"
+              className="w-full h-auto block"
+            />
           </div>
         </div>
 
