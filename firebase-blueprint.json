@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "CommunityConfig": {
+      "title": "CommunityConfig",
+      "description": "Non-PII neighborhood configuration such as dues amounts and RT/RW label.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Neighborhood or housing block title."
+        },
+        "kasMonthlyAmount": {
+          "type": "number",
+          "description": "Mandatory monthly KAS contribution in Rupiah."
+        },
+        "sosialMonthlyAmount": {
+          "type": "number",
+          "description": "Monthly social fund contribution in Rupiah."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility flag for non-PII config."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who created this config."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["name", "kasMonthlyAmount", "sosialMonthlyAmount", "visibility", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Plot": {
+      "title": "Plot",
+      "description": "Non-PII structural housing lot rendered on the interactive neighborhood map.",
+      "type": "object",
+      "properties": {
+        "block": {
+          "type": "string",
+          "enum": ["M8", "M7"],
+          "description": "Block identifier."
+        },
+        "plotNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[a-zA-Z0-9\\-]+$",
+          "description": "House or facility number within the block."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display label on the map grid (e.g. M9-01 or Pompa Air)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["TERISI", "KOSONG", "FASILITAS"],
+          "description": "Occupancy or facility status."
+        },
+        "occupantCount": {
+          "type": "number",
+          "description": "Number of occupants (aggregate count, no PII)."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Deterministic display order on the block map."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility flag for structural map slots."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID managing this lot."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["block", "plotNumber", "label", "status", "occupantCount", "sortOrder", "visibility", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Resident": {
+      "title": "Resident",
+      "description": "Split-collection PII record containing head of family name, WhatsApp number, and notes for a plot.",
+      "type": "object",
+      "properties": {
+        "plotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference ID to the parent plot document."
+        },
+        "block": {
+          "type": "string",
+          "enum": ["M8", "M7"],
+          "description": "Block identifier synced with plot."
+        },
+        "plotNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[a-zA-Z0-9\\-]+$",
+          "description": "House number synced with plot."
+        },
+        "headOfFamily": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Name of head of household."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "description": "WhatsApp or phone contact number."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Optional household notes."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID managing this record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["plotId", "block", "plotNumber", "headOfFamily", "phone", "notes", "ownerId", "createdAt", "updatedAt"]
+    },
+    "DueRecord": {
+      "title": "DueRecord",
+      "description": "Monthly KAS Wajib and Dana Sosial payment status for a specific plot and month.",
+      "type": "object",
+      "properties": {
+        "plotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference ID to the plot document."
+        },
+        "block": {
+          "type": "string",
+          "enum": ["M8", "M7"],
+          "description": "Block identifier."
+        },
+        "plotNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[a-zA-Z0-9\\-]+$",
+          "description": "House number."
+        },
+        "period": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "description": "Billing period in YYYY-MM format."
+        },
+        "kasPaid": {
+          "type": "boolean",
+          "description": "Whether mandatory KAS is paid."
+        },
+        "kasAmount": {
+          "type": "number",
+          "description": "Mandatory KAS amount in Rupiah."
+        },
+        "sosialPaid": {
+          "type": "boolean",
+          "description": "Whether social fund is paid."
+        },
+        "sosialAmount": {
+          "type": "number",
+          "description": "Social fund amount in Rupiah."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional payment notes."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who created this due entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["plotId", "block", "plotNumber", "period", "kasPaid", "kasAmount", "sosialPaid", "sosialAmount", "notes", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Routine neighborhood event such as Arisan Warga or Kerja Bhakti.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Activity name."
+        },
+        "schedule": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Routine schedule description."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Location in the neighborhood."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Additional details."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ARISAN", "KERJA_BHAKTI", "RAPAT", "LAINNYA"],
+          "description": "Activity category."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility for neighborhood schedule."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who created this event."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["title", "schedule", "location", "description", "category", "visibility", "ownerId", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registry of verified administrator UIDs for neighborhood management.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the administrator."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "ownerId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/config/community": {
+      "schema": { "$ref": "#/entities/CommunityConfig" },
+      "description": "Single public non-PII neighborhood configuration document storing dues rates."
+    },
+    "/plots/{plotId}": {
+      "schema": { "$ref": "#/entities/Plot" },
+      "description": "Public non-PII structural housing lots rendered on the Blok M7, M8, M9 map."
+    },
+    "/residents/{plotId}": {
+      "schema": { "$ref": "#/entities/Resident" },
+      "description": "Admin-only PII split collection holding head of family name, WhatsApp phone, and household notes."
+    },
+    "/dues/{dueId}": {
+      "schema": { "$ref": "#/entities/DueRecord" },
+      "description": "Admin-only monthly KAS Wajib and Dana Sosial payment tracking records."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Public neighborhood routine activities (Arisan Warga, Kerja Bhakti, meetings)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Restricted RBAC admin registry."
+    }
+  }
+}

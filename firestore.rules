@@ -1,0 +1,336 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Hardened Helpers
+    // ------------------------------------------------------------------
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'ponco.hadi@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (no existing() / diff() inside validators)
+    // ------------------------------------------------------------------
+
+    function isValidBlock(block) {
+      return block is string && block in ['M8', 'M7'];
+    }
+
+    function isValidPlotNumber(num) {
+      return num is string
+        && num.size() >= 1
+        && num.size() <= 10
+        && num.matches('^[a-zA-Z0-9\\-]+$');
+    }
+
+    function isValidOwnerId(uid) {
+      return uid is string
+        && uid.size() >= 1
+        && uid.size() <= 128
+        && uid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCommunityConfig(data) {
+      return data.keys().hasAll([
+          'name', 'kasMonthlyAmount', 'sosialMonthlyAmount',
+          'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'kasMonthlyAmount', 'sosialMonthlyAmount',
+          'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.kasMonthlyAmount is number && data.kasMonthlyAmount >= 0 && data.kasMonthlyAmount <= 10000000
+        && data.sosialMonthlyAmount is number && data.sosialMonthlyAmount >= 0 && data.sosialMonthlyAmount <= 10000000
+        && data.visibility == 'public'
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlot(data) {
+      return data.keys().hasAll([
+          'block', 'plotNumber', 'label', 'status', 'occupantCount',
+          'sortOrder', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'block', 'plotNumber', 'label', 'status', 'occupantCount',
+          'sortOrder', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidBlock(data.block)
+        && isValidPlotNumber(data.plotNumber)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && data.status is string && data.status in ['TERISI', 'KOSONG', 'FASILITAS']
+        && data.occupantCount is number && data.occupantCount >= 0 && data.occupantCount <= 50
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.visibility == 'public'
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResident(data, plotId) {
+      return data.keys().hasAll([
+          'plotId', 'block', 'plotNumber', 'headOfFamily',
+          'phone', 'notes', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'plotId', 'block', 'plotNumber', 'headOfFamily',
+          'phone', 'notes', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.plotId is string && data.plotId == plotId && isValidId(data.plotId)
+        && isValidBlock(data.block)
+        && isValidPlotNumber(data.plotNumber)
+        && data.headOfFamily is string && data.headOfFamily.size() <= 100
+        && data.phone is string && data.phone.size() <= 24
+        && data.notes is string && data.notes.size() <= 300
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDue(data) {
+      return data.keys().hasAll([
+          'plotId', 'block', 'plotNumber', 'period',
+          'kasPaid', 'kasAmount', 'sosialPaid', 'sosialAmount',
+          'notes', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'plotId', 'block', 'plotNumber', 'period',
+          'kasPaid', 'kasAmount', 'sosialPaid', 'sosialAmount',
+          'notes', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.plotId)
+        && isValidBlock(data.block)
+        && isValidPlotNumber(data.plotNumber)
+        && data.period is string && data.period.size() == 7 && data.period.matches('^[0-9]{4}-[0-9]{2}$')
+        && data.kasPaid is bool
+        && data.kasAmount is number && data.kasAmount >= 0 && data.kasAmount <= 10000000
+        && data.sosialPaid is bool
+        && data.sosialAmount is number && data.sosialAmount >= 0 && data.sosialAmount <= 10000000
+        && data.notes is string && data.notes.size() <= 200
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+          'title', 'schedule', 'location', 'description',
+          'category', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'schedule', 'location', 'description',
+          'category', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.schedule is string && data.schedule.size() >= 1 && data.schedule.size() <= 100
+        && data.location is string && data.location.size() <= 120
+        && data.description is string && data.description.size() <= 300
+        && data.category is string && data.category in ['ARISAN', 'KERJA_BHAKTI', 'RAPAT', 'LAINNYA']
+        && data.visibility == 'public'
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data, adminUid) {
+      return data.keys().hasAll(['uid', 'displayName', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'ownerId', 'createdAt'])
+        && data.uid is string && data.uid == adminUid && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /config/community (Public non-PII dues & neighborhood settings)
+    // ------------------------------------------------------------------
+    match /config/{configId} {
+      allow get: if isValidId(configId) && configId == 'community';
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(configId) && configId == 'community'
+        && isValidCommunityConfig(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(configId) && configId == 'community'
+        && isValidCommunityConfig(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'kasMonthlyAmount', 'sosialMonthlyAmount', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // /plots/{plotId} (Public non-PII structural map lots)
+    // ------------------------------------------------------------------
+    match /plots/{plotId} {
+      allow get: if isValidId(plotId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(plotId)
+        && isValidPlot(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(plotId)
+        && isValidPlot(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'block', 'plotNumber', 'label', 'status', 'occupantCount', 'sortOrder', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'occupantCount', 'updatedAt'
+          ])
+        );
+      allow delete: if isSignedIn() && isValidId(plotId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /residents/{plotId} (Split-Collection PII — Admin ONLY)
+    // ------------------------------------------------------------------
+    match /residents/{plotId} {
+      allow get: if isSignedIn() && isValidId(plotId) && isAdmin();
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(plotId)
+        && isValidResident(incoming(), plotId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/plots/$(plotId));
+      allow update: if isSignedIn()
+        && isValidId(plotId)
+        && isValidResident(incoming(), plotId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'block', 'plotNumber', 'headOfFamily', 'phone', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(plotId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /dues/{dueId} (Monthly KAS & Dana Sosial — Admin ONLY)
+    // ------------------------------------------------------------------
+    match /dues/{dueId} {
+      allow get: if isSignedIn() && isValidId(dueId) && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(dueId)
+        && isValidDue(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/plots/$(incoming().plotId));
+      allow update: if isSignedIn()
+        && isValidId(dueId)
+        && isValidDue(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().plotId == existing().plotId
+        && incoming().period == existing().period
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'block', 'plotNumber', 'kasPaid', 'kasAmount',
+          'sosialPaid', 'sosialAmount', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(dueId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /activities/{activityId} (Public neighborhood routine schedule)
+    // ------------------------------------------------------------------
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'schedule', 'location', 'description', 'category', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(activityId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /admins/{adminUid} (RBAC Admin Registry)
+    // ------------------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+  }
+}

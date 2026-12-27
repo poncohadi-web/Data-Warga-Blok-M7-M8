@@ -1,0 +1,630 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { DEFAULT_ACTIVITIES, DEFAULT_CONFIG, DEFAULT_PLOTS, DEFAULT_RESIDENTS } from '../data/defaultLayout';
+import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  FIELD_LIMITS,
+  ID_PATTERN,
+  PERIOD_PATTERN,
+  PLOT_NUMBER_PATTERN,
+  type ActivityCategory,
+  type ActivityDoc,
+  type BlockId,
+  type CommunityConfig,
+  type DueDoc,
+  type PlotDoc,
+  type PlotStatus,
+  type ResidentDoc,
+} from '../types';
+
+const QUERY_LIMIT = 100;
+
+function sanitizeStr(value: string, maxLen: number): string {
+  return value.trim().slice(0, maxLen);
+}
+
+function clampNumber(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function isValidId(id: string): boolean {
+  return id.length >= 1 && id.length <= FIELD_LIMITS.idMax && ID_PATTERN.test(id);
+}
+
+export async function fetchCommunityConfig(): Promise<CommunityConfig> {
+  const path = 'config/community';
+  try {
+    const snap = await getDoc(doc(db, 'config', 'community'));
+    if (!snap.exists()) return DEFAULT_CONFIG;
+    const data = snap.data();
+    return {
+      id: 'community',
+      name: typeof data.name === 'string' ? data.name : DEFAULT_CONFIG.name,
+      kasMonthlyAmount:
+        typeof data.kasMonthlyAmount === 'number'
+          ? data.kasMonthlyAmount
+          : DEFAULT_CONFIG.kasMonthlyAmount,
+      sosialMonthlyAmount:
+        typeof data.sosialMonthlyAmount === 'number'
+          ? data.sosialMonthlyAmount
+          : DEFAULT_CONFIG.sosialMonthlyAmount,
+      visibility: 'public',
+      ownerId: typeof data.ownerId === 'string' ? data.ownerId : '',
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveCommunityConfig(
+  uid: string,
+  payload: { name: string; kasMonthlyAmount: number; sosialMonthlyAmount: number },
+  existsInDb: boolean,
+): Promise<CommunityConfig> {
+  const path = 'config/community';
+  const cleanName = sanitizeStr(payload.name, FIELD_LIMITS.configNameMax) || DEFAULT_CONFIG.name;
+  const kasMonthlyAmount = clampNumber(payload.kasMonthlyAmount, 0, FIELD_LIMITS.maxAmount);
+  const sosialMonthlyAmount = clampNumber(payload.sosialMonthlyAmount, 0, FIELD_LIMITS.maxAmount);
+
+  try {
+    const ref = doc(db, 'config', 'community');
+    if (existsInDb) {
+      await updateDoc(ref, {
+        name: cleanName,
+        kasMonthlyAmount,
+        sosialMonthlyAmount,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        name: cleanName,
+        kasMonthlyAmount,
+        sosialMonthlyAmount,
+        visibility: 'public',
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return {
+      id: 'community',
+      name: cleanName,
+      kasMonthlyAmount,
+      sosialMonthlyAmount,
+      visibility: 'public',
+      ownerId: uid,
+    };
+  } catch (error) {
+    handleFirestoreError(error, existsInDb ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function fetchPlots(): Promise<PlotDoc[]> {
+  const path = 'plots';
+  try {
+    const q = query(
+      collection(db, path),
+      where('visibility', '==', 'public'),
+      limit(QUERY_LIMIT),
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return [];
+    const items: PlotDoc[] = snap.docs
+      .filter((d) => d.data().block === 'M8' || d.data().block === 'M7')
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          block: (data.block as BlockId) || 'M8',
+          plotNumber: String(data.plotNumber ?? ''),
+          label: String(data.label ?? d.id),
+          status: (data.status as PlotStatus) || 'KOSONG',
+          occupantCount: typeof data.occupantCount === 'number' ? data.occupantCount : 0,
+          sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : 0,
+          visibility: 'public',
+          ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+          createdAt: data.createdAt,
+          updatedAt: data.updatedAt,
+          isPersisted: true,
+        };
+      });
+    return items.sort((a, b) => a.sortOrder - b.sortOrder || a.plotNumber.localeCompare(b.plotNumber));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchResidentsForAdmin(): Promise<Record<string, ResidentDoc>> {
+  const path = 'residents';
+  try {
+    const q = query(collection(db, path), limit(QUERY_LIMIT));
+    const snap = await getDocs(q);
+    const map: Record<string, ResidentDoc> = {};
+    for (const d of snap.docs) {
+      const data = d.data();
+      if (data.block !== 'M8' && data.block !== 'M7') continue;
+      map[d.id] = {
+        plotId: d.id,
+        block: (data.block as BlockId) || 'M8',
+        plotNumber: String(data.plotNumber ?? ''),
+        headOfFamily: String(data.headOfFamily ?? ''),
+        phone: String(data.phone ?? ''),
+        notes: String(data.notes ?? ''),
+        ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+      };
+    }
+    return map;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchDuesForPeriod(period: string): Promise<Record<string, DueDoc>> {
+  const path = 'dues';
+  if (!PERIOD_PATTERN.test(period)) return {};
+  try {
+    const q = query(
+      collection(db, path),
+      where('period', '==', period),
+      limit(QUERY_LIMIT),
+    );
+    const snap = await getDocs(q);
+    const map: Record<string, DueDoc> = {};
+    for (const d of snap.docs) {
+      const data = d.data();
+      if (data.block !== 'M8' && data.block !== 'M7') continue;
+      const plotId = String(data.plotId ?? '');
+      map[plotId] = {
+        id: d.id,
+        plotId,
+        block: (data.block as BlockId) || 'M8',
+        plotNumber: String(data.plotNumber ?? ''),
+        period: String(data.period ?? period),
+        kasPaid: Boolean(data.kasPaid),
+        kasAmount: typeof data.kasAmount === 'number' ? data.kasAmount : 0,
+        sosialPaid: Boolean(data.sosialPaid),
+        sosialAmount: typeof data.sosialAmount === 'number' ? data.sosialAmount : 0,
+        notes: String(data.notes ?? ''),
+        ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+      };
+    }
+    return map;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchActivities(): Promise<ActivityDoc[]> {
+  const path = 'activities';
+  try {
+    const q = query(
+      collection(db, path),
+      where('visibility', '==', 'public'),
+      limit(50),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        title: String(data.title ?? ''),
+        schedule: String(data.schedule ?? ''),
+        location: String(data.location ?? ''),
+        description: String(data.description ?? ''),
+        category: (data.category as ActivityCategory) || 'LAINNYA',
+        visibility: 'public',
+        ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+        isPersisted: true,
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export interface SavePlotResidentInput {
+  id: string;
+  block: BlockId;
+  plotNumber: string;
+  label: string;
+  status: PlotStatus;
+  occupantCount: number;
+  sortOrder: number;
+  headOfFamily: string;
+  phone: string;
+  notes: string;
+  plotExists: boolean;
+  residentExists: boolean;
+}
+
+export async function savePlotAndResident(
+  uid: string,
+  input: SavePlotResidentInput,
+): Promise<{ plot: PlotDoc; resident: ResidentDoc | null }> {
+  const plotId = sanitizeStr(input.id, FIELD_LIMITS.plotIdMax);
+  const plotNumber = sanitizeStr(input.plotNumber, FIELD_LIMITS.plotNumberMax).toUpperCase();
+  if (!isValidId(plotId)) {
+    throw new Error('ID kavling hanya boleh berisi huruf, angka, garis bawah, atau tanda hubung.');
+  }
+  if (!PLOT_NUMBER_PATTERN.test(plotNumber)) {
+    throw new Error('Nomor rumah hanya boleh berisi huruf, angka, atau tanda hubung.');
+  }
+
+  const label = sanitizeStr(input.label, FIELD_LIMITS.labelMax) || `${input.block}-${plotNumber}`;
+  const occupantCount =
+    input.status === 'TERISI'
+      ? clampNumber(input.occupantCount, 0, FIELD_LIMITS.maxOccupants)
+      : 0;
+  const sortOrder = clampNumber(input.sortOrder, 0, FIELD_LIMITS.maxSortOrder);
+
+  const headOfFamily = sanitizeStr(input.headOfFamily, FIELD_LIMITS.headOfFamilyMax);
+  const phone = sanitizeStr(input.phone, FIELD_LIMITS.phoneMax);
+  const notes = sanitizeStr(input.notes, FIELD_LIMITS.notesMax);
+
+  const batch = writeBatch(db);
+  const plotRef = doc(db, 'plots', plotId);
+
+  if (input.plotExists) {
+    batch.update(plotRef, {
+      block: input.block,
+      plotNumber,
+      label,
+      status: input.status,
+      occupantCount,
+      sortOrder,
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.set(plotRef, {
+      block: input.block,
+      plotNumber,
+      label,
+      status: input.status,
+      occupantCount,
+      sortOrder,
+      visibility: 'public',
+      ownerId: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  const shouldSaveResident =
+    input.status !== 'FASILITAS' && (headOfFamily.length > 0 || phone.length > 0 || notes.length > 0 || input.residentExists);
+
+  let savedResident: ResidentDoc | null = null;
+  if (shouldSaveResident) {
+    const resRef = doc(db, 'residents', plotId);
+    if (input.residentExists) {
+      batch.update(resRef, {
+        block: input.block,
+        plotNumber,
+        headOfFamily,
+        phone,
+        notes,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.set(resRef, {
+        plotId,
+        block: input.block,
+        plotNumber,
+        headOfFamily,
+        phone,
+        notes,
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    savedResident = {
+      plotId,
+      block: input.block,
+      plotNumber,
+      headOfFamily,
+      phone,
+      notes,
+      ownerId: uid,
+    };
+  }
+
+  try {
+    await batch.commit();
+    return {
+      plot: {
+        id: plotId,
+        block: input.block,
+        plotNumber,
+        label,
+        status: input.status,
+        occupantCount,
+        sortOrder,
+        visibility: 'public',
+        ownerId: uid,
+        isPersisted: true,
+      },
+      resident: savedResident,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `plots/${plotId}`);
+  }
+}
+
+export async function deletePlotAndResident(plotId: string, hasResident: boolean): Promise<void> {
+  if (!isValidId(plotId)) return;
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'plots', plotId));
+  if (hasResident) {
+    batch.delete(doc(db, 'residents', plotId));
+  }
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `plots/${plotId}`);
+  }
+}
+
+export async function saveDueToggle(
+  uid: string,
+  plot: PlotDoc,
+  period: string,
+  config: CommunityConfig,
+  existingDue: DueDoc | undefined,
+  updates: { kasPaid?: boolean; sosialPaid?: boolean; notes?: string },
+): Promise<DueDoc> {
+  if (!PERIOD_PATTERN.test(period)) {
+    throw new Error('Format periode tidak valid.');
+  }
+  const dueId = `${plot.id}_${period}`;
+  const dueRef = doc(db, 'dues', dueId);
+  const kasPaid = updates.kasPaid ?? existingDue?.kasPaid ?? false;
+  const sosialPaid = updates.sosialPaid ?? existingDue?.sosialPaid ?? false;
+  const kasAmount = clampNumber(
+    existingDue ? existingDue.kasAmount : config.kasMonthlyAmount,
+    0,
+    FIELD_LIMITS.maxAmount,
+  );
+  const sosialAmount = clampNumber(
+    existingDue ? existingDue.sosialAmount : config.sosialMonthlyAmount,
+    0,
+    FIELD_LIMITS.maxAmount,
+  );
+  const notes = sanitizeStr(updates.notes ?? existingDue?.notes ?? '', FIELD_LIMITS.dueNotesMax);
+
+  try {
+    if (!plot.isPersisted) {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'plots', plot.id), {
+        block: plot.block,
+        plotNumber: plot.plotNumber,
+        label: plot.label,
+        status: plot.status,
+        occupantCount: plot.occupantCount,
+        sortOrder: plot.sortOrder,
+        visibility: 'public',
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(dueRef, {
+        plotId: plot.id,
+        block: plot.block,
+        plotNumber: plot.plotNumber,
+        period,
+        kasPaid,
+        kasAmount,
+        sosialPaid,
+        sosialAmount,
+        notes,
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+    } else if (existingDue) {
+      await updateDoc(dueRef, {
+        block: plot.block,
+        plotNumber: plot.plotNumber,
+        kasPaid,
+        kasAmount,
+        sosialPaid,
+        sosialAmount,
+        notes,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(dueRef, {
+        plotId: plot.id,
+        block: plot.block,
+        plotNumber: plot.plotNumber,
+        period,
+        kasPaid,
+        kasAmount,
+        sosialPaid,
+        sosialAmount,
+        notes,
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    return {
+      id: dueId,
+      plotId: plot.id,
+      block: plot.block,
+      plotNumber: plot.plotNumber,
+      period,
+      kasPaid,
+      kasAmount,
+      sosialPaid,
+      sosialAmount,
+      notes,
+      ownerId: uid,
+    };
+  } catch (error) {
+    handleFirestoreError(error, existingDue ? OperationType.UPDATE : OperationType.CREATE, `dues/${dueId}`);
+  }
+}
+
+export async function saveActivity(
+  uid: string,
+  input: {
+    id: string;
+    title: string;
+    schedule: string;
+    location: string;
+    description: string;
+    category: ActivityCategory;
+    isPersisted: boolean;
+  },
+): Promise<ActivityDoc> {
+  const id = sanitizeStr(input.id, FIELD_LIMITS.idMax);
+  const title = sanitizeStr(input.title, FIELD_LIMITS.activityTitleMax);
+  const schedule = sanitizeStr(input.schedule, FIELD_LIMITS.activityScheduleMax);
+  const location = sanitizeStr(input.location, FIELD_LIMITS.activityLocationMax);
+  const description = sanitizeStr(input.description, FIELD_LIMITS.activityDescriptionMax);
+
+  if (!isValidId(id)) {
+    throw new Error('ID kegiatan tidak valid.');
+  }
+  if (!title || !schedule) {
+    throw new Error('Nama dan jadwal kegiatan wajib diisi.');
+  }
+
+  const ref = doc(db, 'activities', id);
+  try {
+    if (input.isPersisted) {
+      await updateDoc(ref, {
+        title,
+        schedule,
+        location,
+        description,
+        category: input.category,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        title,
+        schedule,
+        location,
+        description,
+        category: input.category,
+        visibility: 'public',
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return {
+      id,
+      title,
+      schedule,
+      location,
+      description,
+      category: input.category,
+      visibility: 'public',
+      ownerId: uid,
+      isPersisted: true,
+    };
+  } catch (error) {
+    handleFirestoreError(error, input.isPersisted ? OperationType.UPDATE : OperationType.CREATE, `activities/${id}`);
+  }
+}
+
+export async function deleteActivity(id: string): Promise<void> {
+  if (!isValidId(id)) return;
+  try {
+    await deleteDoc(doc(db, 'activities', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `activities/${id}`);
+  }
+}
+
+// Explicit admin action to import the spreadsheet database (plots + split PII residents + config + activities).
+export async function initializeStructuralLayout(
+  uid: string,
+): Promise<{ plots: PlotDoc[]; residents: Record<string, ResidentDoc> }> {
+  const batch = writeBatch(db);
+  for (const p of DEFAULT_PLOTS) {
+    batch.set(doc(db, 'plots', p.id), {
+      block: p.block,
+      plotNumber: p.plotNumber,
+      label: p.label,
+      status: p.status,
+      occupantCount: p.occupantCount,
+      sortOrder: p.sortOrder,
+      visibility: 'public',
+      ownerId: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+  const savedResidents: Record<string, ResidentDoc> = {};
+  for (const res of Object.values(DEFAULT_RESIDENTS)) {
+    batch.set(doc(db, 'residents', res.plotId), {
+      plotId: res.plotId,
+      block: res.block,
+      plotNumber: res.plotNumber,
+      headOfFamily: res.headOfFamily,
+      phone: res.phone,
+      notes: res.notes,
+      ownerId: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    savedResidents[res.plotId] = { ...res, ownerId: uid };
+  }
+  batch.set(doc(db, 'config', 'community'), {
+    name: DEFAULT_CONFIG.name,
+    kasMonthlyAmount: DEFAULT_CONFIG.kasMonthlyAmount,
+    sosialMonthlyAmount: DEFAULT_CONFIG.sosialMonthlyAmount,
+    visibility: 'public',
+    ownerId: uid,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  for (const act of DEFAULT_ACTIVITIES) {
+    batch.set(doc(db, 'activities', act.id), {
+      title: act.title,
+      schedule: act.schedule,
+      location: act.location,
+      description: act.description,
+      category: act.category,
+      visibility: 'public',
+      ownerId: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+  try {
+    await batch.commit();
+    return {
+      plots: DEFAULT_PLOTS.map((p) => ({ ...p, ownerId: uid, isPersisted: true })),
+      residents: savedResidents,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'plots');
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Peta Denah & Data Warga Blok M7, M8, M9",
+  "description": "Aplikasi interaktif peta denah perumahan, pendataan kepala keluarga, iuran bulanan KAS & Dana Sosial, serta jadwal kegiatan rutin wilayah Blok M7, Blok M8, dan Blok M9.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
