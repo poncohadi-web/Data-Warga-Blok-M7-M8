@@ -612,28 +612,28 @@ function NeighborhoodApp() {
             className="relative w-full lg:w-[460px] xl:w-[580px] aspect-[709/172] shrink-0 rounded-xl overflow-hidden border border-amber-400/30 shadow-lg shadow-black/35 select-none"
           >
             <img
-              src="/assets/visi-bg.png"
+              src="/assets/visi-bg.png?v=2"
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover block"
             />
             <img
-              src="/assets/visi-terus.png"
+              src="/assets/visi-terus.png?v=2"
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
               className="visi-word-anim visi-word-delay-1 pointer-events-none absolute inset-0 w-full h-full object-cover"
             />
             <img
-              src="/assets/visi-bergerak.png"
+              src="/assets/visi-bergerak.png?v=2"
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
               className="visi-word-anim visi-word-delay-2 pointer-events-none absolute inset-0 w-full h-full object-cover"
             />
             <img
-              src="/assets/visi-maju.png"
+              src="/assets/visi-maju.png?v=2"
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
