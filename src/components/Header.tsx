@@ -39,7 +39,7 @@ export function Header({
           onClick={() => onTabChange('map')}
           className="inline-flex items-center gap-2.5 text-base md:text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded"
         >
-          <LogoWithGlow className="h-11 md:h-[54px]" />
+          <LogoWithGlow className="h-11 md:h-[54px]" showLightEffect={false} />
           <span className="flex flex-col items-center text-center leading-tight">
             <span>Denah Warga Blok M7 &amp; M8</span>
             <span className="text-[10px] md:text-[11px] font-medium tracking-wide text-emerald-200/80 mt-0.5">

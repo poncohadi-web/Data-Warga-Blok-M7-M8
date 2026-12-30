@@ -753,7 +753,7 @@ function NeighborhoodApp() {
       <main className="relative z-10 flex-1 max-w-[1400px] w-full mx-auto px-4 md:px-6 py-6 md:py-8">
         <div className="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 md:gap-6">
           <div className="flex items-center gap-4 md:gap-6 min-w-0">
-            <LogoWithGlow className="h-24 sm:h-28 md:h-32" />
+            <LogoWithGlow className="h-24 sm:h-28 md:h-32" showYellowEffect={false} />
             <div className="min-w-0">
               <h1 className="text-xl md:text-3xl font-bold tracking-tight text-white">
                 Sistem Denah &amp; Data Warga Perumahan
