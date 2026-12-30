@@ -822,6 +822,7 @@ function NeighborhoodApp() {
                 selectedDue={selectedPlot ? duesByPlot[selectedPlot.id] : undefined}
                 currentPeriod={period}
                 config={config}
+                financeEntries={financeEntries}
                 activities={activities}
                 isAdmin={isAdmin}
                 onSignIn={() => void handleSignIn()}

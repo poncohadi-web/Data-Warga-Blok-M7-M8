@@ -1,7 +1,9 @@
 import {
   CalendarCheck,
+  Clock,
   Edit3,
   Lock,
+  MapPin,
   MessageCircle,
   Search,
   ShieldCheck,
@@ -10,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   buildWhatsAppUrl,
+  formatEventDateLabel,
   formatPeriodLabel,
   formatRupiah,
   isDesignatedAdminPlot,
@@ -17,6 +20,7 @@ import {
   type BlockId,
   type CommunityConfig,
   type DueDoc,
+  type FinanceEntryDoc,
   type PlotStatus,
   type PlotView,
 } from '../types';
@@ -32,6 +36,7 @@ interface DetailPanelProps {
   selectedDue: DueDoc | undefined;
   currentPeriod: string;
   config: CommunityConfig;
+  financeEntries: FinanceEntryDoc[];
   activities: ActivityDoc[];
   isAdmin: boolean;
   onSignIn: () => void;
@@ -56,6 +61,7 @@ export function DetailPanel({
   selectedDue,
   currentPeriod,
   config,
+  financeEntries,
   activities,
   isAdmin,
   onSignIn,
@@ -66,6 +72,19 @@ export function DetailPanel({
     isAdmin && selectedPlot?.resident?.phone
       ? buildWhatsAppUrl(selectedPlot.resident.phone, selectedPlot.label)
       : null;
+
+  const isSocialEntry = (entry: FinanceEntryDoc) =>
+    `${entry.category} ${entry.title}`.toLowerCase().includes('sosial');
+
+  const totalDanaSosial = financeEntries
+    .filter(isSocialEntry)
+    .reduce((sum, e) => sum + (e.entryType === 'INCOME' ? e.amount : -e.amount), 0);
+
+  const totalDanaKas = financeEntries
+    .filter((e) => !isSocialEntry(e))
+    .reduce((sum, e) => sum + (e.entryType === 'INCOME' ? e.amount : -e.amount), 0);
+
+  const hasFinanceEntries = financeEntries.length > 0;
 
   const statusText = selectedPlot
     ? selectedPlot.status === 'TERISI'
@@ -292,32 +311,49 @@ export function DetailPanel({
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <Wallet className="w-4 h-4 text-amber-300" />
-              Iuran Bulanan Warga
+              Iuran &amp; Saldo Dana Warga
             </h2>
             <button
               type="button"
               onClick={() => onOpenTab('dues')}
               className="text-xs font-medium text-emerald-300 hover:text-emerald-200"
             >
-              Kelola
+              {isAdmin ? 'Kelola' : 'Lihat'}
             </button>
           </div>
           <div className="grid grid-cols-2 gap-3 pt-1">
-            <div>
-              <p className="text-xs text-slate-400">KAS Wajib</p>
-              <p className="text-base font-semibold font-mono text-white tabular-nums mt-0.5">
-                {formatRupiah(config.kasMonthlyAmount)}
-                <span className="text-xs font-sans font-normal text-slate-400"> /bln</span>
+            <div className="rounded-lg bg-[#041610]/55 border border-emerald-400/20 px-3 py-2.5">
+              <p className="text-[11px] font-medium text-emerald-200/80">Total Dana Kas</p>
+              <p
+                className={`text-base font-semibold font-mono tabular-nums mt-0.5 ${
+                  totalDanaKas < 0 ? 'text-amber-300' : 'text-emerald-300'
+                }`}
+              >
+                {formatRupiah(totalDanaKas)}
+              </p>
+              <p className="text-[10px] text-slate-400 mt-1 tabular-nums">
+                Iuran {formatRupiah(config.kasMonthlyAmount)}/bln
               </p>
             </div>
-            <div>
-              <p className="text-xs text-slate-400">Dana Sosial</p>
-              <p className="text-base font-semibold font-mono text-white tabular-nums mt-0.5">
-                {formatRupiah(config.sosialMonthlyAmount)}
-                <span className="text-xs font-sans font-normal text-slate-400"> /bln</span>
+            <div className="rounded-lg bg-[#041610]/55 border border-sky-400/20 px-3 py-2.5">
+              <p className="text-[11px] font-medium text-sky-200/80">Total Dana Sosial</p>
+              <p
+                className={`text-base font-semibold font-mono tabular-nums mt-0.5 ${
+                  totalDanaSosial < 0 ? 'text-amber-300' : 'text-sky-300'
+                }`}
+              >
+                {formatRupiah(totalDanaSosial)}
+              </p>
+              <p className="text-[10px] text-slate-400 mt-1 tabular-nums">
+                Iuran {formatRupiah(config.sosialMonthlyAmount)}/bln
               </p>
             </div>
           </div>
+          {!hasFinanceEntries && (
+            <p className="text-[11px] text-slate-400 mt-2">
+              Total saldo dihitung otomatis dari laporan keuangan yang tercatat.
+            </p>
+          )}
         </div>
 
         <div className="pt-4 border-t border-emerald-400/15">
@@ -336,12 +372,44 @@ export function DetailPanel({
           </div>
 
           <ul className="divide-y divide-emerald-400/10">
-            {activities.slice(0, 3).map((act) => (
-              <li key={act.id} className="py-2.5 first:pt-0 last:pb-0">
-                <p className="text-sm font-medium text-slate-100">{act.title}</p>
-                <p className="text-xs text-slate-400 mt-0.5">{act.schedule}</p>
+            {activities.length === 0 ? (
+              <li className="py-2 text-xs text-slate-400">
+                Belum ada kegiatan rutin tercatat.
               </li>
-            ))}
+            ) : (
+              activities.slice(0, 4).map((act) => {
+                const rawSchedule = act.schedule.trim();
+                const scheduleText =
+                  rawSchedule && rawSchedule !== '-' ? rawSchedule : '';
+                const dateLabel = act.eventDate ? formatEventDateLabel(act.eventDate) : '';
+                const timeLabel = act.eventTime?.trim() ?? '';
+                const locationText =
+                  act.location.trim() && act.location.trim() !== '-'
+                    ? act.location.trim()
+                    : '';
+                const dateTimeText = [dateLabel, timeLabel].filter(Boolean).join(' · ');
+
+                return (
+                  <li key={act.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
+                    <p className="text-sm font-medium text-slate-100">{act.title}</p>
+                    <p className="flex items-start gap-1.5 text-xs text-emerald-200/85">
+                      <Clock className="w-3.5 h-3.5 text-emerald-300/80 shrink-0 mt-0.5" />
+                      <span className={scheduleText || dateTimeText ? '' : 'text-slate-400 italic'}>
+                        {dateTimeText && scheduleText
+                          ? `${scheduleText} (${dateTimeText})`
+                          : dateTimeText || scheduleText || 'Jadwal belum ditentukan'}
+                      </span>
+                    </p>
+                    <p className="flex items-start gap-1.5 text-xs text-slate-300">
+                      <MapPin className="w-3.5 h-3.5 text-amber-300/80 shrink-0 mt-0.5" />
+                      <span className={locationText ? '' : 'text-slate-400 italic'}>
+                        {locationText || 'Lokasi belum ditentukan'}
+                      </span>
+                    </p>
+                  </li>
+                );
+              })
+            )}
           </ul>
         </div>
       </div>
