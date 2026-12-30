@@ -714,7 +714,7 @@ function NeighborhoodApp() {
           src="/assets/logo-ngopi-transparent.png"
           alt=""
           referrerPolicy="no-referrer"
-          className="logo-watermark-outline w-[min(84vw,680px)] max-h-[82vh] aspect-[559/510] object-contain opacity-[0.14]"
+          className="logo-watermark-outline w-[min(84vw,680px)] max-h-[82vh] aspect-[559/510] object-contain opacity-[0.24]"
         />
       </div>
 
