@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import {
   ADMIN_EMAIL,
+  ADMIN_EMAILS,
   EMAIL_ID_PATTERN,
+  SECONDARY_ADMIN_EMAIL,
   buildWhatsAppUrl,
   isDesignatedAdminPlot,
   type AdminEmailDoc,
@@ -52,12 +54,12 @@ export function DirectoryView({
 
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
   const [newAdminPlotId, setNewAdminPlotId] = useState('M8-14');
-  const [newAdminName, setNewAdminName] = useState('Arif Pratama P.');
+  const [newAdminName, setNewAdminName] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminError, setAdminError] = useState('');
 
-  const arifEntry = adminEmails.find((a) => a.plotId === 'M8-14');
+  const extraAdminEmails = adminEmails.filter((a) => !ADMIN_EMAILS.includes(a.email));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -182,7 +184,17 @@ export function DirectoryView({
               <span className="text-xs font-semibold text-emerald-300">Admin Utama</span>
             </li>
 
-            {adminEmails.map((entry) => (
+            <li className="py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-semibold text-white">Arif Pratama P.</p>
+                <p className="text-xs text-slate-300 font-mono">
+                  M8-14 <span aria-hidden="true">·</span> {SECONDARY_ADMIN_EMAIL}
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-amber-300">Admin Aktif</span>
+            </li>
+
+            {extraAdminEmails.map((entry) => (
               <li
                 key={entry.email}
                 className="py-2.5 flex flex-wrap items-center justify-between gap-2"
@@ -206,18 +218,6 @@ export function DirectoryView({
                 </div>
               </li>
             ))}
-
-            {!arifEntry && (
-              <li className="py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-white">Arif Pratama P.</p>
-                  <p className="text-xs text-slate-300">
-                    M8-14 <span aria-hidden="true">·</span> Daftarkan email Google di bawah agar bisa login admin
-                  </p>
-                </div>
-                <span className="text-xs font-medium text-amber-300">Menunggu Email</span>
-              </li>
-            )}
           </ul>
 
           <form

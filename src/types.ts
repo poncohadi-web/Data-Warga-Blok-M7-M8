@@ -11,6 +11,8 @@ export type FinanceEntryType = 'INCOME' | 'EXPENSE';
 export type TabId = 'map' | 'directory' | 'dues' | 'activities' | 'documentation';
 
 export const ADMIN_EMAIL = 'ponco.hadi@gmail.com';
+export const SECONDARY_ADMIN_EMAIL = 'ggngopi78@gmail.com';
+export const ADMIN_EMAILS: readonly string[] = [ADMIN_EMAIL, SECONDARY_ADMIN_EMAIL];
 
 // Penghuni yang ditunjuk sebagai Admin: Ponco Hadi M. (M7-33) & Arif Pratama P. (M8-14)
 export const DESIGNATED_ADMIN_PLOT_IDS = new Set<string>(['M7-33', 'M8-14']);

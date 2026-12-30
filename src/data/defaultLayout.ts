@@ -157,4 +157,14 @@ export const DEFAULT_DOCUMENTATIONS: DocumentationDoc[] = [
     visibility: 'public',
     isPersisted: false,
   },
+  {
+    id: 'dok-perayaan-hut-ri-m7-m8-gpr',
+    title: 'Perayaan HUT RI Blok M7 & M8 GPR',
+    mediaType: 'YOUTUBE',
+    mediaUrl: 'https://youtu.be/32-JenDvtvw?si=O-V2y03qE-j4fgLP',
+    description: 'Dokumentasi perayaan HUT RI ke-79 dan lomba Agustusan warga Blok M7 & M8 Grand Permata Residence.',
+    eventDate: '',
+    visibility: 'public',
+    isPersisted: false,
+  },
 ];

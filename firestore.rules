@@ -44,7 +44,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerified() && (
-        request.auth.token.email == 'ponco.hadi@gmail.com'
+        request.auth.token.email.lower() in ['ponco.hadi@gmail.com', 'ggngopi78@gmail.com']
         || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         || exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email.lower()))
       );
@@ -461,7 +461,7 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isSignedIn()
         && isValidEmailId(emailId)
-        && emailId != 'ponco.hadi@gmail.com'
+        && !(emailId in ['ponco.hadi@gmail.com', 'ggngopi78@gmail.com'])
         && isAdmin();
     }
 

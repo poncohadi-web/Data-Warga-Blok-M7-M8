@@ -13,7 +13,7 @@ import {
   getFirestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
-import { ADMIN_EMAIL } from './types';
+import { ADMIN_EMAILS } from './types';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -89,7 +89,7 @@ void testConnection();
 export async function checkIsAdmin(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified) return false;
   const emailLower = (user.email ?? '').trim().toLowerCase();
-  if (emailLower === ADMIN_EMAIL) return true;
+  if (ADMIN_EMAILS.includes(emailLower)) return true;
   try {
     const uidSnap = await getDoc(doc(db, 'admins', user.uid));
     if (uidSnap.exists()) return true;

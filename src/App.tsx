@@ -378,7 +378,7 @@ function NeighborhoodApp() {
       } else {
         showNotice(
           'error',
-          `Akun ${signedInUser.email ?? '(tidak diketahui)'} belum terdaftar sebagai Admin. Gunakan ponco.hadi@gmail.com atau email admin terdaftar.`,
+          `Akun ${signedInUser.email ?? '(tidak diketahui)'} belum terdaftar sebagai Admin. Gunakan ponco.hadi@gmail.com, ggngopi78@gmail.com, atau email admin terdaftar.`,
         );
       }
     } catch (err) {
