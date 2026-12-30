@@ -515,6 +515,44 @@
         }
       },
       "required": ["period", "entryType", "title", "category", "amount", "entryDate", "notes", "visibility", "ownerId", "createdAt", "updatedAt"]
+    },
+    "ArisanState": {
+      "title": "ArisanState",
+      "description": "Shared state for the Arisan Warga spin wheel holding active participant names and recorded winners.",
+      "type": "object",
+      "properties": {
+        "participants": {
+          "type": "array",
+          "description": "Active list of participant names eligible for the spin wheel (max 100)."
+        },
+        "winners": {
+          "type": "array",
+          "description": "Recorded winners removed from the active list (max 100 entries with name and ISO timestamp)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public read visibility so residents can view the spin wheel list and winners."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who initialized the arisan state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["participants", "winners", "visibility", "ownerId", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -553,6 +591,10 @@
     "/financeEntries/{entryId}": {
       "schema": { "$ref": "#/entities/FinanceEntry" },
       "description": "Public neighborhood monthly financial report items (income and expenses), writable by Admins only."
+    },
+    "/arisanState/{stateId}": {
+      "schema": { "$ref": "#/entities/ArisanState" },
+      "description": "Public Arisan Warga spin wheel participant list and winners history, writable by Admins only."
     }
   }
 }

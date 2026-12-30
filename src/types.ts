@@ -161,6 +161,19 @@ export interface FinanceEntryDoc {
   updatedAt?: unknown;
 }
 
+export interface ArisanWinner {
+  name: string;
+  wonAt: string;
+}
+
+export interface ArisanStateDoc {
+  participants: string[];
+  winners: ArisanWinner[];
+  visibility: 'public';
+  ownerId?: string;
+  isPersisted: boolean;
+}
+
 export interface PlotView extends PlotDoc {
   resident?: ResidentDoc;
 }

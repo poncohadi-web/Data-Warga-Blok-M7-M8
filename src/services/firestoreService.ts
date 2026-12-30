@@ -32,6 +32,8 @@ import {
   type ActivityCategory,
   type ActivityDoc,
   type AdminEmailDoc,
+  type ArisanStateDoc,
+  type ArisanWinner,
   type BlockId,
   type CommunityConfig,
   type DocumentationDoc,
@@ -1067,3 +1069,99 @@ export async function deleteFinanceEntry(id: string): Promise<void> {
     handleFirestoreError(error, OperationType.DELETE, `financeEntries/${id}`);
   }
 }
+
+export async function fetchArisanState(): Promise<ArisanStateDoc> {
+  const path = 'arisanState/default';
+  try {
+    const snap = await getDoc(doc(db, 'arisanState', 'default'));
+    if (!snap.exists()) {
+      return {
+        participants: [],
+        winners: [],
+        visibility: 'public',
+        isPersisted: false,
+      };
+    }
+    const data = snap.data();
+    const participants = Array.isArray(data.participants)
+      ? data.participants
+          .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+          .map((item) => item.trim().slice(0, 100))
+          .slice(0, 100)
+      : [];
+    const winners: ArisanWinner[] = Array.isArray(data.winners)
+      ? data.winners
+          .filter(
+            (item): item is { name: string; wonAt?: string } =>
+              typeof item === 'object' &&
+              item !== null &&
+              typeof (item as { name?: unknown }).name === 'string' &&
+              (item as { name: string }).name.trim().length > 0,
+          )
+          .map((item) => ({
+            name: item.name.trim().slice(0, 100),
+            wonAt: typeof item.wonAt === 'string' ? item.wonAt.trim().slice(0, 40) : '',
+          }))
+          .slice(0, 100)
+      : [];
+    return {
+      participants,
+      winners,
+      visibility: 'public',
+      ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+      isPersisted: true,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveArisanState(
+  uid: string,
+  participants: string[],
+  winners: ArisanWinner[],
+  isPersisted: boolean,
+): Promise<ArisanStateDoc> {
+  const path = 'arisanState/default';
+  const cleanParticipants = participants
+    .map((p) => sanitizeStr(p, 100))
+    .filter((p) => p.length > 0)
+    .slice(0, 100);
+  const cleanWinners: ArisanWinner[] = winners
+    .map((w) => ({
+      name: sanitizeStr(w.name, 100),
+      wonAt: sanitizeStr(w.wonAt, 40),
+    }))
+    .filter((w) => w.name.length > 0)
+    .slice(0, 100);
+
+  const ref = doc(db, 'arisanState', 'default');
+  try {
+    if (isPersisted) {
+      await updateDoc(ref, {
+        participants: cleanParticipants,
+        winners: cleanWinners,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        participants: cleanParticipants,
+        winners: cleanWinners,
+        visibility: 'public',
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return {
+      participants: cleanParticipants,
+      winners: cleanWinners,
+      visibility: 'public',
+      ownerId: uid,
+      isPersisted: true,
+    };
+  } catch (error) {
+    handleFirestoreError(error, isPersisted ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+

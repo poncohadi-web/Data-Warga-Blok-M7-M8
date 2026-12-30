@@ -33,6 +33,7 @@ import {
   deletePlotAndResident,
   fetchActivities,
   fetchAdminEmails,
+  fetchArisanState,
   fetchCommunityConfig,
   fetchDocumentations,
   fetchDuesForPeriod,
@@ -41,6 +42,7 @@ import {
   fetchResidentsForAdmin,
   initializeStructuralLayout,
   saveActivity,
+  saveArisanState,
   saveCommunityConfig,
   saveDocumentation,
   saveDueToggle,
@@ -55,6 +57,8 @@ import {
   type ActivityCategory,
   type ActivityDoc,
   type AdminEmailDoc,
+  type ArisanStateDoc,
+  type ArisanWinner,
   type BlockId,
   type CommunityConfig,
   type DocumentationDoc,
@@ -83,6 +87,12 @@ function NeighborhoodApp() {
   const [activities, setActivities] = useState<ActivityDoc[]>(DEFAULT_ACTIVITIES);
   const [documentations, setDocumentations] = useState<DocumentationDoc[]>(DEFAULT_DOCUMENTATIONS);
   const [financeEntries, setFinanceEntries] = useState<FinanceEntryDoc[]>([]);
+  const [arisanState, setArisanState] = useState<ArisanStateDoc>({
+    participants: [],
+    winners: [],
+    visibility: 'public',
+    isPersisted: false,
+  });
 
   const [period, setPeriod] = useState<string>(getCurrentPeriod());
   const [duesByPlot, setDuesByPlot] = useState<Record<string, DueDoc>>({});
@@ -93,6 +103,7 @@ function NeighborhoodApp() {
   const [savingActivity, setSavingActivity] = useState(false);
   const [savingDoc, setSavingDoc] = useState(false);
   const [savingFinance, setSavingFinance] = useState(false);
+  const [savingArisan, setSavingArisan] = useState(false);
   const [dueBusyKey, setDueBusyKey] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -133,14 +144,21 @@ function NeighborhoodApp() {
     async function loadPublic() {
       setLoadingPublic(true);
       try {
-        const [loadedConfig, loadedPlots, loadedActivities, loadedDocs, loadedFinance] =
-          await Promise.all([
-            fetchCommunityConfig(),
-            fetchPlots(),
-            fetchActivities(),
-            fetchDocumentations(),
-            fetchFinanceEntries(),
-          ]);
+        const [
+          loadedConfig,
+          loadedPlots,
+          loadedActivities,
+          loadedDocs,
+          loadedFinance,
+          loadedArisan,
+        ] = await Promise.all([
+          fetchCommunityConfig(),
+          fetchPlots(),
+          fetchActivities(),
+          fetchDocumentations(),
+          fetchFinanceEntries(),
+          fetchArisanState(),
+        ]);
         if (!active) return;
 
         setConfig(loadedConfig);
@@ -169,6 +187,7 @@ function NeighborhoodApp() {
         }
 
         setFinanceEntries(loadedFinance);
+        setArisanState(loadedArisan);
       } catch (err) {
         if (active) {
           console.error(err);
@@ -482,6 +501,41 @@ function NeighborhoodApp() {
     }
   };
 
+  const handleSaveArisanState = async (participants: string[], winners: ArisanWinner[]) => {
+    if (!user || !isAdmin) return;
+    setSavingArisan(true);
+    try {
+      const saved = await saveArisanState(
+        user.uid,
+        participants,
+        winners,
+        arisanState.isPersisted,
+      );
+      setArisanState(saved);
+    } catch (err) {
+      showNotice('error', 'Gagal menyimpan daftar spin arisan ke cloud.');
+      throw err;
+    } finally {
+      setSavingArisan(false);
+    }
+  };
+
+  const adminResidentNames = useMemo(() => {
+    if (!isAdmin) return [];
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const r of Object.values(residentsByPlot)) {
+      const name = r.headOfFamily.trim();
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(name);
+      }
+    }
+    return list.sort((a, b) => a.localeCompare(b, 'id-ID'));
+  }, [isAdmin, residentsByPlot]);
+
   const sortFinance = (list: FinanceEntryDoc[]) =>
     [...list].sort((a, b) => {
       if (a.entryDate && b.entryDate && a.entryDate !== b.entryDate) {
@@ -785,10 +839,14 @@ function NeighborhoodApp() {
         ) : activeTab === 'activities' ? (
           <ActivitiesView
             activities={activities}
+            arisanState={arisanState}
+            residentNames={adminResidentNames}
             isAdmin={isAdmin}
             saving={savingActivity}
+            savingArisan={savingArisan}
             onSaveActivity={handleSaveActivity}
             onDeleteActivity={handleDeleteActivity}
+            onSaveArisanState={handleSaveArisanState}
           />
         ) : (
           <DocumentationView

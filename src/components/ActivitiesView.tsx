@@ -5,12 +5,18 @@ import {
   formatEventDateLabel,
   type ActivityCategory,
   type ActivityDoc,
+  type ArisanStateDoc,
+  type ArisanWinner,
 } from '../types';
+import { ArisanSpinWheel } from './ArisanSpinWheel';
 
 interface ActivitiesViewProps {
   activities: ActivityDoc[];
+  arisanState: ArisanStateDoc;
+  residentNames: string[];
   isAdmin: boolean;
   saving: boolean;
+  savingArisan: boolean;
   onSaveActivity: (input: {
     id: string;
     title: string;
@@ -23,6 +29,7 @@ interface ActivitiesViewProps {
     isPersisted: boolean;
   }) => Promise<void>;
   onDeleteActivity: (id: string) => Promise<void>;
+  onSaveArisanState: (participants: string[], winners: ArisanWinner[]) => Promise<void>;
 }
 
 const CATEGORY_LABEL: Record<ActivityCategory, string> = {
@@ -43,10 +50,14 @@ function makeSlugId(title: string): string {
 
 export function ActivitiesView({
   activities,
+  arisanState,
+  residentNames,
   isAdmin,
   saving,
+  savingArisan,
   onSaveActivity,
   onDeleteActivity,
+  onSaveArisanState,
 }: ActivitiesViewProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ActivityDoc | null>(null);
@@ -389,6 +400,14 @@ export function ActivitiesView({
           ))
         )}
       </div>
+
+      <ArisanSpinWheel
+        arisanState={arisanState}
+        residentNames={residentNames}
+        isAdmin={isAdmin}
+        saving={savingArisan}
+        onSaveArisanState={onSaveArisanState}
+      />
     </div>
   );
 }

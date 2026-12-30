@@ -21,6 +21,8 @@ interface CctvPointConfig {
   lowerPlot: string;
   title: string;
   locationText: string;
+  forwardTarget: string;
+  backwardTarget: string;
   fallbackTop: string;
 }
 
@@ -31,6 +33,8 @@ const CCTV_POINTS: CctvPointConfig[] = [
     lowerPlot: '39',
     title: 'Titik CCTV 1 · Blok M7',
     locationText: 'Di antara rumah No. 39 & 40',
+    forwardTarget: 'Pertigaan Utama',
+    backwardTarget: 'Jalan Tengah',
     fallbackTop: '26%',
   },
   {
@@ -39,6 +43,8 @@ const CCTV_POINTS: CctvPointConfig[] = [
     lowerPlot: '33',
     title: 'Titik CCTV 2 · Blok M7',
     locationText: 'Di antara rumah No. 33 & 34',
+    forwardTarget: 'Jalan Tengah',
+    backwardTarget: 'Tembok',
     fallbackTop: '56%',
   },
 ];
@@ -407,7 +413,7 @@ export function MapCanvas({
                         type="button"
                         onClick={() => setOpenCctvId((prev) => (prev === pt.id ? null : pt.id))}
                         aria-expanded={isOpen}
-                        aria-label={`${pt.title}, ${pt.locationText.toLowerCase()}: CCTV 1 menghadap ke depan (Pertigaan Utama), CCTV 2 menghadap ke belakang (Tembok)`}
+                        aria-label={`${pt.title}, ${pt.locationText.toLowerCase()}: CCTV 1 menghadap ke depan (${pt.forwardTarget}), CCTV 2 menghadap ke belakang (${pt.backwardTarget})`}
                         className="pointer-events-auto group absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-6 h-8 rounded-full bg-slate-950/90 border border-amber-400/90 shadow-[0_0_12px_rgba(250,204,21,0.55)] hover:bg-amber-400 hover:border-amber-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer"
                       >
                         <Cctv className="w-3.5 h-3.5 text-amber-300 group-hover:text-slate-950 transition-colors" />
@@ -452,10 +458,10 @@ export function MapCanvas({
                               <span className="text-amber-300 font-medium">Tiang &amp; Palang:</span> Tiang di pinggir jalan, palang tepat di tengah jalan
                             </li>
                             <li>
-                              <span className="text-amber-300 font-medium">CCTV 1 (↑):</span> Menghadap ke depan (Pertigaan Utama)
+                              <span className="text-amber-300 font-medium">CCTV 1 (↑):</span> Menghadap ke depan ({pt.forwardTarget})
                             </li>
                             <li>
-                              <span className="text-amber-300 font-medium">CCTV 2 (↓):</span> Menghadap ke belakang (Tembok)
+                              <span className="text-amber-300 font-medium">CCTV 2 (↓):</span> Menghadap ke belakang ({pt.backwardTarget})
                             </li>
                           </ul>
                         </div>

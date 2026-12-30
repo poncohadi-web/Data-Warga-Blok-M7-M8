@@ -251,6 +251,39 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidArisanState(data) {
+      return data.keys().hasAll([
+          'participants', 'winners', 'visibility',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'participants', 'winners', 'visibility',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.participants is list
+        && data.participants.size() <= 100
+        && (data.participants.size() == 0 || (
+          data.participants[0] is string
+          && data.participants[0].size() >= 1
+          && data.participants[0].size() <= 100
+        ))
+        && data.winners is list
+        && data.winners.size() <= 100
+        && (data.winners.size() == 0 || (
+          data.winners[0] is map
+          && data.winners[0].keys().hasOnly(['name', 'wonAt'])
+          && data.winners[0].name is string
+          && data.winners[0].name.size() >= 1
+          && data.winners[0].name.size() <= 100
+          && data.winners[0].wonAt is string
+          && data.winners[0].wonAt.size() <= 40
+        ))
+        && data.visibility == 'public'
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // ------------------------------------------------------------------
     // /config/community (Public non-PII dues & neighborhood settings)
     // ------------------------------------------------------------------
@@ -479,6 +512,32 @@ service cloud.firestore {
           'amount', 'entryDate', 'notes', 'updatedAt'
         ]);
       allow delete: if isSignedIn() && isValidId(entryId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /arisanState/{stateId} (Public Arisan Spin Wheel — Admin writes)
+    // ------------------------------------------------------------------
+    match /arisanState/{stateId} {
+      allow get: if isValidId(stateId) && stateId == 'default';
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(stateId) && stateId == 'default'
+        && isValidArisanState(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(stateId) && stateId == 'default'
+        && isValidArisanState(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'participants', 'winners', 'updatedAt'
+        ]);
+      allow delete: if false;
     }
   }
 }
