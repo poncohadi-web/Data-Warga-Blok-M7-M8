@@ -150,6 +150,7 @@ export async function fetchPlots(): Promise<PlotDoc[]> {
           block: (data.block as BlockId) || 'M8',
           plotNumber: String(data.plotNumber ?? ''),
           label: String(data.label ?? d.id),
+          headOfFamily: typeof data.headOfFamily === 'string' ? data.headOfFamily : '',
           status: (data.status as PlotStatus) || 'KOSONG',
           occupantCount: typeof data.occupantCount === 'number' ? data.occupantCount : 0,
           sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : 0,
@@ -304,11 +305,13 @@ export async function savePlotAndResident(
   const batch = writeBatch(db);
   const plotRef = doc(db, 'plots', plotId);
 
+  const plotHeadOfFamily = input.status === 'FASILITAS' ? '' : headOfFamily;
   if (input.plotExists) {
     batch.update(plotRef, {
       block: input.block,
       plotNumber,
       label,
+      headOfFamily: plotHeadOfFamily,
       status: input.status,
       occupantCount,
       sortOrder,
@@ -319,6 +322,7 @@ export async function savePlotAndResident(
       block: input.block,
       plotNumber,
       label,
+      headOfFamily: plotHeadOfFamily,
       status: input.status,
       occupantCount,
       sortOrder,
@@ -376,6 +380,7 @@ export async function savePlotAndResident(
         block: input.block,
         plotNumber,
         label,
+        headOfFamily: plotHeadOfFamily,
         status: input.status,
         occupantCount,
         sortOrder,
@@ -438,6 +443,7 @@ export async function saveDueToggle(
         block: plot.block,
         plotNumber: plot.plotNumber,
         label: plot.label,
+        headOfFamily: plot.status === 'FASILITAS' ? '' : (plot.headOfFamily ?? ''),
         status: plot.status,
         occupantCount: plot.occupantCount,
         sortOrder: plot.sortOrder,
@@ -671,6 +677,7 @@ export async function initializeStructuralLayout(
       block: p.block,
       plotNumber: p.plotNumber,
       label: p.label,
+      headOfFamily: p.status === 'FASILITAS' ? '' : (p.headOfFamily ?? ''),
       status: p.status,
       occupantCount: p.occupantCount,
       sortOrder: p.sortOrder,
@@ -1164,4 +1171,24 @@ export async function saveArisanState(
     handleFirestoreError(error, isPersisted ? OperationType.UPDATE : OperationType.CREATE, path);
   }
 }
+
+export async function syncPlotHeadOfFamilies(
+  updates: Array<{ id: string; headOfFamily: string }>,
+): Promise<void> {
+  if (updates.length === 0) return;
+  const batch = writeBatch(db);
+  for (const item of updates) {
+    if (!isValidId(item.id)) continue;
+    batch.update(doc(db, 'plots', item.id), {
+      headOfFamily: sanitizeStr(item.headOfFamily, FIELD_LIMITS.headOfFamilyMax),
+      updatedAt: serverTimestamp(),
+    });
+  }
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'plots');
+  }
+}
+
 

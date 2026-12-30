@@ -4,7 +4,7 @@
  */
 
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivitiesView } from './components/ActivitiesView';
 import { DetailPanel } from './components/DetailPanel';
 import { DirectoryView } from './components/DirectoryView';
@@ -48,6 +48,7 @@ import {
   saveDueToggle,
   saveFinanceEntry,
   savePlotAndResident,
+  syncPlotHeadOfFamilies,
   type SaveDocumentationInput,
   type SaveFinanceEntryInput,
   type SavePlotResidentInput,
@@ -260,9 +261,45 @@ function NeighborhoodApp() {
     };
   }, [authReady, isAdmin, period, showNotice]);
 
+  const syncedHeadNamesRef = useRef(false);
+
+  // One-shot Admin sync: ensure existing persisted plots include public headOfFamily (no phone/notes)
+  useEffect(() => {
+    if (!authReady || !isAdmin || !hasPersistedData || syncedHeadNamesRef.current) return;
+    if (Object.keys(residentsByPlot).length === 0) return;
+
+    const updates: Array<{ id: string; headOfFamily: string }> = [];
+    for (const plot of plots) {
+      if (!plot.isPersisted || plot.status === 'FASILITAS') continue;
+      const resName = residentsByPlot[plot.id]?.headOfFamily?.trim() ?? '';
+      const plotName = plot.headOfFamily?.trim() ?? '';
+      if (resName && !plotName) {
+        updates.push({ id: plot.id, headOfFamily: resName });
+      }
+    }
+    if (updates.length === 0) {
+      syncedHeadNamesRef.current = true;
+      return;
+    }
+
+    syncedHeadNamesRef.current = true;
+    const updateMap = new Map(updates.map((u) => [u.id, u.headOfFamily]));
+    void syncPlotHeadOfFamilies(updates)
+      .then(() => {
+        setPlots((prev) =>
+          prev.map((p) => (updateMap.has(p.id) ? { ...p, headOfFamily: updateMap.get(p.id) } : p)),
+        );
+      })
+      .catch((err) => {
+        syncedHeadNamesRef.current = false;
+        console.error('Failed to sync plot headOfFamily:', err);
+      });
+  }, [authReady, isAdmin, hasPersistedData, plots, residentsByPlot]);
+
   const plotViews: PlotView[] = useMemo(() => {
     return plots.map((plot) => ({
       ...plot,
+      headOfFamily: plot.headOfFamily || (isAdmin ? residentsByPlot[plot.id]?.headOfFamily : undefined),
       resident: isAdmin ? residentsByPlot[plot.id] : undefined,
     }));
   }, [plots, residentsByPlot, isAdmin]);
@@ -286,6 +323,7 @@ function NeighborhoodApp() {
           p.label.toLowerCase().includes(q) ||
           p.plotNumber.toLowerCase().includes(q) ||
           p.block.toLowerCase().includes(q) ||
+          (p.headOfFamily ?? '').toLowerCase().includes(q) ||
           (isAdmin && (p.resident?.headOfFamily ?? '').toLowerCase().includes(q)) ||
           (isAdmin && (p.resident?.phone ?? '').toLowerCase().includes(q));
         if (!hit) continue;

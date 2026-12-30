@@ -103,7 +103,9 @@ export function DetailPanel({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={
-              isAdmin ? 'Cari nama KK, nomor rumah, no. HP...' : 'Cari blok atau nomor rumah (contoh: M7, 14)...'
+              isAdmin
+                ? 'Cari nama KK, nomor rumah, no. HP...'
+                : 'Cari nama KK, blok, atau nomor rumah (contoh: M7, 14)...'
             }
             className="w-full pl-9 pr-8 py-2 text-sm text-slate-100 placeholder:text-slate-400 bg-[#041610]/65 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70 focus:border-emerald-400/60 transition-colors"
           />
@@ -169,7 +171,9 @@ export function DetailPanel({
 
         {!selectedPlot ? (
           <p className="text-sm text-slate-300 py-5 leading-relaxed">
-            Klik salah satu kavling pada peta denah untuk melihat status hunian, data kepala keluarga, dan kontak WhatsApp.
+            {isAdmin
+              ? 'Klik salah satu kavling pada peta denah untuk melihat status hunian, data kepala keluarga, dan kontak WhatsApp.'
+              : 'Klik salah satu kavling pada peta denah untuk melihat nama kepala keluarga.'}
           </p>
         ) : (
           <div className="pt-4 space-y-4">
@@ -192,9 +196,9 @@ export function DetailPanel({
                 <p className="text-lg font-semibold text-white mt-0.5">
                   {selectedPlot.status === 'FASILITAS'
                     ? selectedPlot.label
-                    : isAdmin
-                      ? selectedPlot.resident?.headOfFamily?.trim() || 'Belum Ada Nama KK'
-                      : `Kavling ${selectedPlot.label}`}
+                    : selectedPlot.headOfFamily?.trim() ||
+                      (isAdmin ? selectedPlot.resident?.headOfFamily?.trim() : '') ||
+                      (selectedPlot.status === 'TERISI' ? 'Belum Ada Nama KK' : 'Kavling Kosong')}
                 </p>
               </div>
               {isAdmin && (
@@ -211,15 +215,14 @@ export function DetailPanel({
 
             {selectedPlot.status !== 'FASILITAS' && (
               <dl className="divide-y divide-emerald-400/10 text-sm">
-                <div className="py-2 flex items-center justify-between">
-                  <dt className="text-slate-300">Jumlah Penghuni</dt>
-                  <dd className="font-mono font-medium text-white tabular-nums">
-                    {selectedPlot.status === 'TERISI' ? `${selectedPlot.occupantCount} orang` : '0'}
-                  </dd>
-                </div>
-
                 {isAdmin ? (
                   <>
+                    <div className="py-2 flex items-center justify-between">
+                      <dt className="text-slate-300">Jumlah Penghuni</dt>
+                      <dd className="font-mono font-medium text-white tabular-nums">
+                        {selectedPlot.status === 'TERISI' ? `${selectedPlot.occupantCount} orang` : '0'}
+                      </dd>
+                    </div>
                     <div className="py-2 flex items-center justify-between gap-2">
                       <dt className="text-slate-300">No. WhatsApp</dt>
                       <dd className="font-mono text-white tabular-nums truncate">
@@ -243,11 +246,11 @@ export function DetailPanel({
                     )}
                   </>
                 ) : (
-                  <div className="pt-3 flex items-start gap-2.5 text-xs text-slate-300">
+                  <div className="pt-2 flex items-start gap-2.5 text-xs text-slate-300">
                     <Lock className="w-4 h-4 text-emerald-300/70 shrink-0 mt-0.5" />
                     <div className="space-y-2">
                       <p className="leading-relaxed">
-                        Nama kepala keluarga, nomor WhatsApp, dan status iuran hanya dapat diakses oleh Admin.
+                        Pengunjung hanya dapat melihat nama kepala keluarga. Nomor WhatsApp, jumlah penghuni, catatan, dan status iuran hanya dapat diakses oleh Admin.
                       </p>
                       <button
                         type="button"

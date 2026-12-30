@@ -67,6 +67,12 @@
           "maxLength": 60,
           "description": "Display label on the map grid (e.g. M9-01 or Pompa Air)."
         },
+        "headOfFamily": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Public head of family name shown on the map grid (no phone or notes)."
+        },
         "status": {
           "type": "string",
           "enum": ["TERISI", "KOSONG", "FASILITAS"],

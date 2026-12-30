@@ -68,7 +68,8 @@ function PlotTile({
 }: PlotTileProps) {
   const isFacility = plot.status === 'FASILITAS';
   const isOccupied = plot.status === 'TERISI';
-  const residentName = isAdmin ? plot.resident?.headOfFamily?.trim() : '';
+  const residentName =
+    plot.headOfFamily?.trim() || (isAdmin ? plot.resident?.headOfFamily?.trim() : '') || '';
 
   const baseTone = isFacility
     ? 'bg-sky-500/15 border-sky-400/40 text-sky-100 hover:border-sky-300 hover:bg-sky-500/25'

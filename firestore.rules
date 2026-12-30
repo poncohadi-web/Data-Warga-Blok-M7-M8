@@ -96,12 +96,13 @@ service cloud.firestore {
           'sortOrder', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'block', 'plotNumber', 'label', 'status', 'occupantCount',
+          'block', 'plotNumber', 'label', 'headOfFamily', 'status', 'occupantCount',
           'sortOrder', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
         ])
         && isValidBlock(data.block)
         && isValidPlotNumber(data.plotNumber)
         && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && (!('headOfFamily' in data) || (data.headOfFamily is string && data.headOfFamily.size() <= 100))
         && data.status is string && data.status in ['TERISI', 'KOSONG', 'FASILITAS']
         && data.occupantCount is number && data.occupantCount >= 0 && data.occupantCount <= 50
         && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
@@ -332,10 +333,13 @@ service cloud.firestore {
         && isAdmin()
         && (
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'block', 'plotNumber', 'label', 'status', 'occupantCount', 'sortOrder', 'updatedAt'
+            'block', 'plotNumber', 'label', 'headOfFamily', 'status', 'occupantCount', 'sortOrder', 'updatedAt'
           ])
           || incoming().diff(existing()).affectedKeys().hasOnly([
             'status', 'occupantCount', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'headOfFamily', 'updatedAt'
           ])
         );
       allow delete: if isSignedIn() && isValidId(plotId) && isAdmin();

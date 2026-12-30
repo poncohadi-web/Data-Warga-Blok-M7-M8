@@ -22,8 +22,6 @@ interface ArisanSpinWheelProps {
   onSaveArisanState: (participants: string[], winners: ArisanWinner[]) => Promise<void>;
 }
 
-const LOCAL_STORAGE_KEY = 'arisan-wheel-local-v1';
-
 const WHEEL_COLORS = [
   '#059669', // emerald-600
   '#d97706', // amber-600
@@ -79,41 +77,6 @@ function parseBulkNames(raw: string): string[] {
     .map((name) => name.slice(0, 100));
 }
 
-function loadLocalArisan(): { participants: string[]; winners: ArisanWinner[] } | null {
-  try {
-    const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as {
-      participants?: unknown;
-      winners?: unknown;
-    };
-    const participants = Array.isArray(parsed.participants)
-      ? parsed.participants
-          .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
-          .map((x) => x.trim().slice(0, 100))
-          .slice(0, 100)
-      : [];
-    const winners: ArisanWinner[] = Array.isArray(parsed.winners)
-      ? parsed.winners
-          .filter(
-            (x): x is { name: string; wonAt?: string } =>
-              typeof x === 'object' &&
-              x !== null &&
-              typeof (x as { name?: unknown }).name === 'string' &&
-              (x as { name: string }).name.trim().length > 0,
-          )
-          .map((x) => ({
-            name: x.name.trim().slice(0, 100),
-            wonAt: typeof x.wonAt === 'string' ? x.wonAt.trim().slice(0, 40) : '',
-          }))
-          .slice(0, 100)
-      : [];
-    return { participants, winners };
-  } catch {
-    return null;
-  }
-}
-
 export function ArisanSpinWheel({
   arisanState,
   residentNames,
@@ -142,50 +105,30 @@ export function ArisanSpinWheel({
   const confettiRef = useRef<ConfettiParticle[]>([]);
   const confettiFrameRef = useRef<number | null>(null);
 
-  // Sync from cloud state for Admin, or cloud state with localStorage fallback for guests
+  // Always display cloud state (read-only for visitors, editable for Admin)
   useEffect(() => {
-    if (isAdmin) {
-      setParticipants(arisanState.participants);
-      setWinners(arisanState.winners);
-      return;
-    }
-    if (arisanState.participants.length > 0 || arisanState.winners.length > 0) {
-      setParticipants(arisanState.participants);
-      setWinners(arisanState.winners);
-      return;
-    }
-    const local = loadLocalArisan();
-    if (local) {
-      setParticipants(local.participants);
-      setWinners(local.winners);
-    } else {
-      setParticipants([]);
-      setWinners([]);
+    setParticipants(arisanState.participants);
+    setWinners(arisanState.winners);
+    if (!isAdmin) {
+      setBulkOpen(false);
+      setConfirmReset(false);
+      setWinnerCandidate(null);
+      setListError('');
     }
   }, [arisanState, isAdmin]);
 
   const persist = useCallback(
     async (nextParticipants: string[], nextWinners: ArisanWinner[]) => {
+      if (!isAdmin) return;
       const cleanParticipants = nextParticipants.slice(0, 100);
       const cleanWinners = nextWinners.slice(0, 100);
       setParticipants(cleanParticipants);
       setWinners(cleanWinners);
 
-      if (isAdmin) {
-        try {
-          await onSaveArisanState(cleanParticipants, cleanWinners);
-        } catch (err) {
-          setListError(err instanceof Error ? err.message : 'Gagal menyimpan daftar arisan ke cloud.');
-        }
-      } else {
-        try {
-          window.localStorage.setItem(
-            LOCAL_STORAGE_KEY,
-            JSON.stringify({ participants: cleanParticipants, winners: cleanWinners }),
-          );
-        } catch {
-          // Ignore quota errors in restricted browsing modes
-        }
+      try {
+        await onSaveArisanState(cleanParticipants, cleanWinners);
+      } catch (err) {
+        setListError(err instanceof Error ? err.message : 'Gagal menyimpan daftar arisan ke cloud.');
       }
     },
     [isAdmin, onSaveArisanState],
@@ -245,10 +188,14 @@ export function ArisanSpinWheel({
         ctx.font = '600 14px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Tambahkan nama peserta', cx, cy - 10);
+        ctx.fillText(isAdmin ? 'Tambahkan nama peserta' : 'Belum ada daftar peserta', cx, cy - 10);
         ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
         ctx.font = '400 12px system-ui, -apple-system, sans-serif';
-        ctx.fillText('untuk mulai mengocok arisan', cx, cy + 12);
+        ctx.fillText(
+          isAdmin ? 'untuk mulai mengocok arisan' : 'menunggu diperbarui oleh Admin',
+          cx,
+          cy + 12,
+        );
         ctx.restore();
         return;
       }
@@ -315,7 +262,7 @@ export function ArisanSpinWheel({
 
       ctx.restore();
     },
-    [participants],
+    [participants, isAdmin],
   );
 
   // Redraw when participants or viewport resizes
@@ -386,7 +333,7 @@ export function ArisanSpinWheel({
   }, [drawWheel]);
 
   const handleSpin = () => {
-    if (isSpinning || participants.length === 0) return;
+    if (!isAdmin || isSpinning || participants.length === 0) return;
     setListError('');
     setWinnerCandidate(null);
     setConfirmReset(false);
@@ -450,6 +397,7 @@ export function ArisanSpinWheel({
 
   const handleAddSingle = (e: FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     setListError('');
     const clean = singleName.trim().slice(0, 100);
     if (!clean) return;
@@ -468,6 +416,7 @@ export function ArisanSpinWheel({
   };
 
   const handleAddBulk = () => {
+    if (!isAdmin) return;
     setListError('');
     const parsed = parseBulkNames(bulkText);
     if (parsed.length === 0) {
@@ -495,6 +444,7 @@ export function ArisanSpinWheel({
   };
 
   const handleImportResidents = () => {
+    if (!isAdmin) return;
     setListError('');
     if (residentNames.length === 0) return;
     const existingLower = new Set(participants.map((p) => p.toLowerCase()));
@@ -518,7 +468,7 @@ export function ArisanSpinWheel({
   };
 
   const handleShuffle = () => {
-    if (participants.length < 2 || isSpinning) return;
+    if (!isAdmin || participants.length < 2 || isSpinning) return;
     const copy = [...participants];
     for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(getSecureRandom() * (i + 1));
@@ -529,14 +479,14 @@ export function ArisanSpinWheel({
   };
 
   const handleRemoveParticipant = (index: number) => {
-    if (isSpinning) return;
+    if (!isAdmin || isSpinning) return;
     const next = participants.filter((_, i) => i !== index);
     setWinnerCandidate(null);
     void persist(next, winners);
   };
 
   const handleConfirmWinner = () => {
-    if (!winnerCandidate) return;
+    if (!isAdmin || !winnerCandidate) return;
     const nextParticipants = participants.filter((_, i) => i !== winnerCandidate.index);
     const nextWinners: ArisanWinner[] = [
       ...winners,
@@ -547,7 +497,7 @@ export function ArisanSpinWheel({
   };
 
   const handleRestoreWinner = (index: number) => {
-    if (isSpinning) return;
+    if (!isAdmin || isSpinning) return;
     const target = winners[index];
     if (!target) return;
     const nextWinners = winners.filter((_, i) => i !== index);
@@ -559,12 +509,13 @@ export function ArisanSpinWheel({
   };
 
   const handleDeleteWinner = (index: number) => {
-    if (isSpinning) return;
+    if (!isAdmin || isSpinning) return;
     const nextWinners = winners.filter((_, i) => i !== index);
     void persist(participants, nextWinners);
   };
 
   const handleResetAll = () => {
+    if (!isAdmin) return;
     setConfirmReset(false);
     setWinnerCandidate(null);
     setActivePointerName('');
@@ -581,7 +532,9 @@ export function ArisanSpinWheel({
             <span>Spin Arisan Warga</span>
           </h2>
           <p className="text-xs text-slate-300 mt-1">
-            Masukkan nama peserta secara manual, putar roda untuk mengocok pemenang secara acak &amp; adil, lalu hapus nama yang sudah dapat dari daftar.
+            {isAdmin
+              ? 'Masukkan nama peserta secara manual, putar roda untuk mengocok pemenang secara acak & adil, lalu hapus nama yang sudah dapat dari daftar.'
+              : 'Daftar peserta aktif dan riwayat pemenang arisan warga Blok M7 & M8.'}
           </p>
         </div>
 
@@ -602,7 +555,7 @@ export function ArisanSpinWheel({
         <span>
           {isAdmin
             ? 'Mode Admin aktif — perubahan daftar peserta & pemenang otomatis tersimpan ke cloud untuk dilihat seluruh warga.'
-            : 'Anda dapat mencoba kocok & edit daftar secara lokal di perangkat ini. Perubahan resmi yang tampil untuk semua warga disimpan oleh Admin.'}
+            : 'Mode lihat saja — hanya Admin yang dapat mengatur daftar nama dan memutar undian arisan.'}
         </span>
         {saving && <span className="text-amber-300 font-medium">Menyimpan ke cloud…</span>}
       </div>
@@ -632,42 +585,53 @@ export function ArisanSpinWheel({
               className="w-full h-full block rounded-full shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
             />
 
-            {/* Center PUTAR hub button */}
-            <button
-              type="button"
-              onClick={handleSpin}
-              disabled={isSpinning || participants.length === 0}
-              aria-label="Putar roda arisan"
-              className={`absolute z-10 w-[76px] h-[76px] rounded-full font-extrabold text-xs tracking-wider uppercase border-[3px] shadow-xl transition-transform flex flex-col items-center justify-center ${
-                isSpinning || participants.length === 0
-                  ? 'bg-[#0b3326] border-amber-300/40 text-amber-100/50 cursor-not-allowed'
-                  : 'bg-gradient-to-b from-amber-300 to-amber-500 border-[#fef9c3] text-[#052319] hover:scale-105 active:scale-95 cursor-pointer'
-              }`}
-            >
-              <span>{isSpinning ? 'PUTAR' : 'SPIN'}</span>
-            </button>
-          </div>
-
-          {/* Live pointer readout during spin */}
-          <div className="min-h-[24px] text-center">
-            {isSpinning && activePointerName ? (
-              <p className="text-xs font-semibold text-amber-200 tracking-wide">
-                Mengocok: <span className="text-white">{activePointerName}</span>
-              </p>
-            ) : !winnerCandidate && participants.length > 0 ? (
+            {/* Center hub */}
+            {isAdmin ? (
               <button
                 type="button"
                 onClick={handleSpin}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-[#052319] bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-400 hover:brightness-105 rounded-lg shadow-lg shadow-amber-950/30 transition-all cursor-pointer"
+                disabled={isSpinning || participants.length === 0}
+                aria-label="Putar roda arisan"
+                className={`absolute z-10 w-[76px] h-[76px] rounded-full font-extrabold text-xs tracking-wider uppercase border-[3px] shadow-xl transition-transform flex flex-col items-center justify-center ${
+                  isSpinning || participants.length === 0
+                    ? 'bg-[#0b3326] border-amber-300/40 text-amber-100/50 cursor-not-allowed'
+                    : 'bg-gradient-to-b from-amber-300 to-amber-500 border-[#fef9c3] text-[#052319] hover:scale-105 active:scale-95 cursor-pointer'
+                }`}
               >
-                <RotateCcw className="w-4 h-4" />
-                Putar Arisan Sekarang
+                <span>{isSpinning ? 'PUTAR' : 'SPIN'}</span>
               </button>
-            ) : null}
+            ) : (
+              <div
+                aria-hidden="true"
+                className="absolute z-10 w-[72px] h-[72px] rounded-full font-bold text-[10px] tracking-wider uppercase border-[3px] bg-[#0b3326] border-amber-300/40 text-amber-100/75 shadow-xl flex items-center justify-center select-none"
+              >
+                ARISAN
+              </div>
+            )}
           </div>
 
-          {/* Winner Result Banner */}
-          {winnerCandidate && (
+          {/* Live pointer readout during spin (Admin only) */}
+          {isAdmin && (
+            <div className="min-h-[24px] text-center">
+              {isSpinning && activePointerName ? (
+                <p className="text-xs font-semibold text-amber-200 tracking-wide">
+                  Mengocok: <span className="text-white">{activePointerName}</span>
+                </p>
+              ) : !winnerCandidate && participants.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleSpin}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-[#052319] bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-400 hover:brightness-105 rounded-lg shadow-lg shadow-amber-950/30 transition-all cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Putar Arisan Sekarang
+                </button>
+              ) : null}
+            </div>
+          )}
+
+          {/* Winner Result Banner (Admin only) */}
+          {isAdmin && winnerCandidate && (
             <div className="w-full rounded-xl bg-gradient-to-br from-amber-500/20 via-emerald-900/60 to-[#041610]/85 border border-amber-300/45 p-4 md:p-5 text-center space-y-3 shadow-lg shadow-black/30">
               <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-amber-400/20 border border-amber-300/40 mx-auto">
                 <Trophy className="w-5 h-5 text-amber-300" />
@@ -704,150 +668,154 @@ export function ArisanSpinWheel({
           )}
         </div>
 
-        {/* RIGHT: Manual List Manager + Winners History */}
+        {/* RIGHT: Manual List Manager (Admin only) + Winners History */}
         <div className="lg:col-span-6 space-y-4">
-          {/* Add single name form */}
-          <form onSubmit={handleAddSingle} className="space-y-2.5">
-            <label className="block text-xs font-medium text-emerald-100/85">
-              Tambah Nama Peserta Manual
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={singleName}
-                maxLength={100}
-                onChange={(e) => {
-                  setSingleName(e.target.value);
-                  if (listError) setListError('');
-                }}
-                placeholder="Contoh: Bpk. Budi (M7-33)"
-                disabled={isSpinning}
-                className="flex-1 min-w-0 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70 disabled:opacity-50"
-              />
-              <button
-                type="submit"
-                disabled={isSpinning || !singleName.trim()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors disabled:opacity-50 shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Tambah
-              </button>
-            </div>
+          {isAdmin && (
+            <>
+              {/* Add single name form */}
+              <form onSubmit={handleAddSingle} className="space-y-2.5">
+                <label className="block text-xs font-medium text-emerald-100/85">
+                  Tambah Nama Peserta Manual
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={singleName}
+                    maxLength={100}
+                    onChange={(e) => {
+                      setSingleName(e.target.value);
+                      if (listError) setListError('');
+                    }}
+                    placeholder="Contoh: Bpk. Budi (M7-33)"
+                    disabled={isSpinning}
+                    className="flex-1 min-w-0 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70 disabled:opacity-50"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isSpinning || !singleName.trim()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors disabled:opacity-50 shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Tambah
+                  </button>
+                </div>
 
-            {listError && (
-              <p className="text-xs text-red-200 bg-red-500/15 border border-red-400/30 rounded-lg px-3 py-2">
-                {listError}
-              </p>
-            )}
+                {listError && (
+                  <p className="text-xs text-red-200 bg-red-500/15 border border-red-400/30 rounded-lg px-3 py-2">
+                    {listError}
+                  </p>
+                )}
 
-            {/* Utility actions row */}
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setBulkOpen((prev) => !prev);
-                  setListError('');
-                }}
-                disabled={isSpinning}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-100 bg-white/10 hover:bg-white/15 border border-white/10 rounded-lg transition-colors disabled:opacity-50"
-              >
-                <ClipboardList className="w-3.5 h-3.5" />
-                {bulkOpen ? 'Tutup Input Massal' : 'Input Banyak Nama'}
-              </button>
+                {/* Utility actions row */}
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBulkOpen((prev) => !prev);
+                      setListError('');
+                    }}
+                    disabled={isSpinning}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-100 bg-white/10 hover:bg-white/15 border border-white/10 rounded-lg transition-colors disabled:opacity-50"
+                  >
+                    <ClipboardList className="w-3.5 h-3.5" />
+                    {bulkOpen ? 'Tutup Input Massal' : 'Input Banyak Nama'}
+                  </button>
 
-              {isAdmin && residentNames.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleImportResidents}
-                  disabled={isSpinning}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-100 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 rounded-lg transition-colors disabled:opacity-50"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  Isi Nama Warga ({residentNames.length})
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleShuffle}
-                disabled={isSpinning || participants.length < 2}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-100 bg-white/10 hover:bg-white/15 border border-white/10 rounded-lg transition-colors disabled:opacity-40"
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-                Acak Urutan
-              </button>
-
-              {(participants.length > 0 || winners.length > 0) &&
-                (confirmReset ? (
-                  <div className="inline-flex items-center gap-1.5 ml-auto">
+                  {residentNames.length > 0 && (
                     <button
                       type="button"
-                      onClick={handleResetAll}
-                      className="px-2.5 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-lg"
+                      onClick={handleImportResidents}
+                      disabled={isSpinning}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-100 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 rounded-lg transition-colors disabled:opacity-50"
                     >
-                      Ya, Reset Semua
+                      <UserPlus className="w-3.5 h-3.5" />
+                      Isi Nama Warga ({residentNames.length})
                     </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleShuffle}
+                    disabled={isSpinning || participants.length < 2}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-100 bg-white/10 hover:bg-white/15 border border-white/10 rounded-lg transition-colors disabled:opacity-40"
+                  >
+                    <Shuffle className="w-3.5 h-3.5" />
+                    Acak Urutan
+                  </button>
+
+                  {(participants.length > 0 || winners.length > 0) &&
+                    (confirmReset ? (
+                      <div className="inline-flex items-center gap-1.5 ml-auto">
+                        <button
+                          type="button"
+                          onClick={handleResetAll}
+                          className="px-2.5 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-lg"
+                        >
+                          Ya, Reset Semua
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReset(false)}
+                          className="px-2 py-1.5 text-xs text-slate-300 hover:text-white"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReset(true)}
+                        disabled={isSpinning}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-200 hover:bg-red-500/20 border border-red-400/20 rounded-lg transition-colors ml-auto disabled:opacity-40"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Reset
+                      </button>
+                    ))}
+                </div>
+              </form>
+
+              {/* Bulk paste panel */}
+              {bulkOpen && (
+                <div className="rounded-xl bg-[#041610]/70 border border-emerald-400/20 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-emerald-100">
+                      Tempel banyak nama (1 baris per nama atau pisah koma)
+                    </p>
                     <button
                       type="button"
-                      onClick={() => setConfirmReset(false)}
-                      className="px-2 py-1.5 text-xs text-slate-300 hover:text-white"
+                      onClick={() => setBulkOpen(false)}
+                      className="text-slate-400 hover:text-white"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={bulkText}
+                    onChange={(e) => setBulkText(e.target.value)}
+                    placeholder={'Contoh:\nBpk. Andi\nBpk. Budi\nIbu Siti\nIbu Dewi'}
+                    className="w-full px-3 py-2 text-xs text-slate-100 placeholder:text-slate-400 bg-[#06241b]/80 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBulkOpen(false)}
+                      className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
                     >
                       Batal
                     </button>
+                    <button
+                      type="button"
+                      onClick={handleAddBulk}
+                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg"
+                    >
+                      Tambahkan ke Daftar
+                    </button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(true)}
-                    disabled={isSpinning}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-200 hover:bg-red-500/20 border border-red-400/20 rounded-lg transition-colors ml-auto disabled:opacity-40"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Reset
-                  </button>
-                ))}
-            </div>
-          </form>
-
-          {/* Bulk paste panel */}
-          {bulkOpen && (
-            <div className="rounded-xl bg-[#041610]/70 border border-emerald-400/20 p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-emerald-100">
-                  Tempel banyak nama (1 baris per nama atau pisah koma)
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setBulkOpen(false)}
-                  className="text-slate-400 hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <textarea
-                rows={4}
-                value={bulkText}
-                onChange={(e) => setBulkText(e.target.value)}
-                placeholder={'Contoh:\nBpk. Andi\nBpk. Budi\nIbu Siti\nIbu Dewi'}
-                className="w-full px-3 py-2 text-xs text-slate-100 placeholder:text-slate-400 bg-[#06241b]/80 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setBulkOpen(false)}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleAddBulk}
-                  className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg"
-                >
-                  Tambahkan ke Daftar
-                </button>
-              </div>
-            </div>
+                </div>
+              )}
+            </>
           )}
 
           {/* Active Participant List */}
@@ -856,13 +824,17 @@ export function ArisanSpinWheel({
               <h3 className="text-xs font-semibold text-emerald-100">
                 Daftar Peserta Aktif ({participants.length})
               </h3>
-              <span className="text-[11px] text-slate-400">
-                Maks. 100 nama
-              </span>
+              {isAdmin && (
+                <span className="text-[11px] text-slate-400">
+                  Maks. 100 nama
+                </span>
+              )}
             </div>
             {participants.length === 0 ? (
               <div className="px-4 py-6 text-center text-xs text-slate-400">
-                Belum ada nama peserta. Tambahkan nama secara manual di atas.
+                {isAdmin
+                  ? 'Belum ada nama peserta. Tambahkan nama secara manual di atas.'
+                  : 'Belum ada daftar peserta arisan yang ditampilkan.'}
               </div>
             ) : (
               <ul className="max-h-56 overflow-y-auto divide-y divide-emerald-400/10">
@@ -870,7 +842,7 @@ export function ArisanSpinWheel({
                   <li
                     key={`${name}-${idx}`}
                     className={`px-3.5 py-2 flex items-center justify-between gap-2 text-xs ${
-                      winnerCandidate?.index === idx
+                      isAdmin && winnerCandidate?.index === idx
                         ? 'bg-amber-500/20 text-amber-100'
                         : 'hover:bg-white/5 text-slate-100'
                     }`}
@@ -882,16 +854,18 @@ export function ArisanSpinWheel({
                       />
                       <span className="truncate font-medium">{name}</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveParticipant(idx)}
-                      disabled={isSpinning}
-                      aria-label={`Hapus ${name}`}
-                      title={`Hapus ${name}`}
-                      className="p-1 text-red-300/80 hover:text-red-200 hover:bg-red-500/20 rounded-md transition-colors disabled:opacity-40 shrink-0"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveParticipant(idx)}
+                        disabled={isSpinning}
+                        aria-label={`Hapus ${name}`}
+                        title={`Hapus ${name}`}
+                        className="p-1 text-red-300/80 hover:text-red-200 hover:bg-red-500/20 rounded-md transition-colors disabled:opacity-40 shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -928,28 +902,30 @@ export function ArisanSpinWheel({
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleRestoreWinner(idx)}
-                        disabled={isSpinning}
-                        title="Kembalikan ke daftar roda"
-                        aria-label={`Kembalikan ${w.name} ke daftar`}
-                        className="p-1 text-emerald-300/85 hover:text-emerald-200 hover:bg-emerald-500/20 rounded-md transition-colors disabled:opacity-40"
-                      >
-                        <Undo2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteWinner(idx)}
-                        disabled={isSpinning}
-                        title="Hapus dari riwayat pemenang"
-                        aria-label={`Hapus ${w.name} dari pemenang`}
-                        className="p-1 text-red-300/80 hover:text-red-200 hover:bg-red-500/20 rounded-md transition-colors disabled:opacity-40"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {isAdmin && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleRestoreWinner(idx)}
+                          disabled={isSpinning}
+                          title="Kembalikan ke daftar roda"
+                          aria-label={`Kembalikan ${w.name} ke daftar`}
+                          className="p-1 text-emerald-300/85 hover:text-emerald-200 hover:bg-emerald-500/20 rounded-md transition-colors disabled:opacity-40"
+                        >
+                          <Undo2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteWinner(idx)}
+                          disabled={isSpinning}
+                          title="Hapus dari riwayat pemenang"
+                          aria-label={`Hapus ${w.name} dari pemenang`}
+                          className="p-1 text-red-300/80 hover:text-red-200 hover:bg-red-500/20 rounded-md transition-colors disabled:opacity-40"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

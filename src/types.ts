@@ -70,6 +70,7 @@ export interface PlotDoc {
   block: BlockId;
   plotNumber: string;
   label: string;
+  headOfFamily?: string;
   status: PlotStatus;
   occupantCount: number;
   sortOrder: number;

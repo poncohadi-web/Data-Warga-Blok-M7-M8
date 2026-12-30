@@ -87,6 +87,7 @@ function buildPlots(seeds: SeedHouse[], startOrder: number): PlotDoc[] {
       block: s.block,
       plotNumber: s.plotNumber,
       label: s.label ?? `${s.block}-${s.plotNumber}`,
+      headOfFamily: s.isFacility ? '' : (s.headOfFamily ?? ''),
       status: s.isFacility ? 'FASILITAS' : isOccupied ? 'TERISI' : 'KOSONG',
       occupantCount: isOccupied ? 1 : 0,
       sortOrder: s.isFacility ? startOrder + 99 : startOrder + idx + 1,
