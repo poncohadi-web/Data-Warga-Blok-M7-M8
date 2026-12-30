@@ -25,15 +25,18 @@ import {
 import { auth, checkIsAdmin, signInWithGoogle, signOutUser } from './firebase';
 import {
   addAdminEmail,
+  batchSaveFinanceEntries,
   deleteActivity,
   deleteAdminEmail,
   deleteDocumentation,
+  deleteFinanceEntry,
   deletePlotAndResident,
   fetchActivities,
   fetchAdminEmails,
   fetchCommunityConfig,
   fetchDocumentations,
   fetchDuesForPeriod,
+  fetchFinanceEntries,
   fetchPlots,
   fetchResidentsForAdmin,
   initializeStructuralLayout,
@@ -41,8 +44,10 @@ import {
   saveCommunityConfig,
   saveDocumentation,
   saveDueToggle,
+  saveFinanceEntry,
   savePlotAndResident,
   type SaveDocumentationInput,
+  type SaveFinanceEntryInput,
   type SavePlotResidentInput,
 } from './services/firestoreService';
 import {
@@ -54,6 +59,7 @@ import {
   type CommunityConfig,
   type DocumentationDoc,
   type DueDoc,
+  type FinanceEntryDoc,
   type PlotDoc,
   type PlotStatus,
   type PlotView,
@@ -76,6 +82,7 @@ function NeighborhoodApp() {
   const [adminEmails, setAdminEmails] = useState<AdminEmailDoc[]>([]);
   const [activities, setActivities] = useState<ActivityDoc[]>(DEFAULT_ACTIVITIES);
   const [documentations, setDocumentations] = useState<DocumentationDoc[]>(DEFAULT_DOCUMENTATIONS);
+  const [financeEntries, setFinanceEntries] = useState<FinanceEntryDoc[]>([]);
 
   const [period, setPeriod] = useState<string>(getCurrentPeriod());
   const [duesByPlot, setDuesByPlot] = useState<Record<string, DueDoc>>({});
@@ -85,6 +92,7 @@ function NeighborhoodApp() {
   const [savingPlot, setSavingPlot] = useState(false);
   const [savingActivity, setSavingActivity] = useState(false);
   const [savingDoc, setSavingDoc] = useState(false);
+  const [savingFinance, setSavingFinance] = useState(false);
   const [dueBusyKey, setDueBusyKey] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -125,12 +133,14 @@ function NeighborhoodApp() {
     async function loadPublic() {
       setLoadingPublic(true);
       try {
-        const [loadedConfig, loadedPlots, loadedActivities, loadedDocs] = await Promise.all([
-          fetchCommunityConfig(),
-          fetchPlots(),
-          fetchActivities(),
-          fetchDocumentations(),
-        ]);
+        const [loadedConfig, loadedPlots, loadedActivities, loadedDocs, loadedFinance] =
+          await Promise.all([
+            fetchCommunityConfig(),
+            fetchPlots(),
+            fetchActivities(),
+            fetchDocumentations(),
+            fetchFinanceEntries(),
+          ]);
         if (!active) return;
 
         setConfig(loadedConfig);
@@ -157,6 +167,8 @@ function NeighborhoodApp() {
         } else {
           setDocumentations(DEFAULT_DOCUMENTATIONS);
         }
+
+        setFinanceEntries(loadedFinance);
       } catch (err) {
         if (active) {
           console.error(err);
@@ -438,6 +450,8 @@ function NeighborhoodApp() {
     id: string;
     title: string;
     schedule: string;
+    eventDate: string;
+    eventTime: string;
     location: string;
     description: string;
     category: ActivityCategory;
@@ -465,6 +479,58 @@ function NeighborhoodApp() {
       showNotice('success', 'Kegiatan berhasil dihapus.');
     } catch {
       showNotice('error', 'Gagal menghapus kegiatan.');
+    }
+  };
+
+  const sortFinance = (list: FinanceEntryDoc[]) =>
+    [...list].sort((a, b) => {
+      if (a.entryDate && b.entryDate && a.entryDate !== b.entryDate) {
+        return b.entryDate.localeCompare(a.entryDate);
+      }
+      if (a.entryDate && !b.entryDate) return -1;
+      if (!a.entryDate && b.entryDate) return 1;
+      return b.id.localeCompare(a.id);
+    });
+
+  const handleSaveFinanceEntry = async (input: SaveFinanceEntryInput) => {
+    if (!user || !isAdmin) return;
+    setSavingFinance(true);
+    try {
+      const saved = await saveFinanceEntry(user.uid, input);
+      setFinanceEntries((prev) => {
+        const exists = prev.some((e) => e.id === saved.id);
+        return sortFinance(
+          exists ? prev.map((e) => (e.id === saved.id ? saved : e)) : [saved, ...prev],
+        );
+      });
+      showNotice('success', `Item "${saved.title}" tersimpan.`);
+    } finally {
+      setSavingFinance(false);
+    }
+  };
+
+  const handleImportFinanceEntries = async (
+    rows: Omit<SaveFinanceEntryInput, 'id' | 'isPersisted'>[],
+  ) => {
+    if (!user || !isAdmin) return;
+    setSavingFinance(true);
+    try {
+      const created = await batchSaveFinanceEntries(user.uid, rows);
+      setFinanceEntries((prev) => sortFinance([...created, ...prev]));
+      showNotice('success', `${created.length} baris laporan keuangan berhasil diimpor dari Excel.`);
+    } finally {
+      setSavingFinance(false);
+    }
+  };
+
+  const handleDeleteFinanceEntry = async (id: string) => {
+    if (!user || !isAdmin) return;
+    try {
+      await deleteFinanceEntry(id);
+      setFinanceEntries((prev) => prev.filter((e) => e.id !== id));
+      showNotice('success', 'Item laporan keuangan dihapus.');
+    } catch {
+      showNotice('error', 'Gagal menghapus item laporan keuangan.');
     }
   };
 
@@ -702,6 +768,8 @@ function NeighborhoodApp() {
           <DuesView
             plots={plotViews}
             duesByPlot={duesByPlot}
+            financeEntries={financeEntries}
+            savingFinance={savingFinance}
             period={period}
             onPeriodChange={setPeriod}
             config={config}
@@ -710,6 +778,9 @@ function NeighborhoodApp() {
             onSignIn={() => void handleSignIn()}
             onToggleDue={handleToggleDue}
             onSaveConfig={handleSaveConfig}
+            onSaveFinanceEntry={handleSaveFinanceEntry}
+            onImportFinanceEntries={handleImportFinanceEntries}
+            onDeleteFinanceEntry={handleDeleteFinanceEntry}
           />
         ) : activeTab === 'activities' ? (
           <ActivitiesView

@@ -6,6 +6,8 @@ export type ActivityCategory = 'ARISAN' | 'KERJA_BHAKTI' | 'RAPAT' | 'LAINNYA';
 
 export type DocumentationMediaType = 'PHOTO' | 'YOUTUBE' | 'VIDEO';
 
+export type FinanceEntryType = 'INCOME' | 'EXPENSE';
+
 export type TabId = 'map' | 'directory' | 'dues' | 'activities' | 'documentation';
 
 export const ADMIN_EMAIL = 'ponco.hadi@gmail.com';
@@ -32,11 +34,17 @@ export const FIELD_LIMITS = {
   dueNotesMax: 200,
   activityTitleMax: 100,
   activityScheduleMax: 100,
+  activityEventDateMax: 10,
+  activityEventTimeMax: 30,
   activityLocationMax: 120,
   activityDescriptionMax: 300,
   docTitleMax: 120,
   docUrlMax: 500,
   docDescriptionMax: 400,
+  financeTitleMax: 120,
+  financeCategoryMax: 60,
+  financeNotesMax: 240,
+  financeMaxAmount: 100_000_000,
   maxAmount: 10_000_000,
   maxOccupants: 50,
   maxSortOrder: 1000,
@@ -104,6 +112,8 @@ export interface ActivityDoc {
   id: string;
   title: string;
   schedule: string;
+  eventDate: string; // YYYY-MM-DD or ''
+  eventTime: string; // e.g. '08:00 - 11:00 WIB' or ''
   location: string;
   description: string;
   category: ActivityCategory;
@@ -134,6 +144,21 @@ export interface DocumentationDoc {
   createdAt?: unknown;
   updatedAt?: unknown;
   isPersisted?: boolean;
+}
+
+export interface FinanceEntryDoc {
+  id: string;
+  period: string; // YYYY-MM
+  entryType: FinanceEntryType;
+  title: string;
+  category: string;
+  amount: number;
+  entryDate: string; // YYYY-MM-DD or ''
+  notes: string;
+  visibility: 'public';
+  ownerId?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface PlotView extends PlotDoc {

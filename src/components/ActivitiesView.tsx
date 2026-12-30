@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { CalendarCheck, Edit3, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { Calendar, CalendarCheck, Clock, Edit3, MapPin, Plus, Trash2, X } from 'lucide-react';
 import {
   FIELD_LIMITS,
+  formatEventDateLabel,
   type ActivityCategory,
   type ActivityDoc,
 } from '../types';
@@ -14,6 +15,8 @@ interface ActivitiesViewProps {
     id: string;
     title: string;
     schedule: string;
+    eventDate: string;
+    eventTime: string;
     location: string;
     description: string;
     category: ActivityCategory;
@@ -49,6 +52,8 @@ export function ActivitiesView({
   const [editing, setEditing] = useState<ActivityDoc | null>(null);
   const [title, setTitle] = useState('');
   const [schedule, setSchedule] = useState('');
+  const [eventDate, setEventDate] = useState('');
+  const [eventTime, setEventTime] = useState('');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<ActivityCategory>('ARISAN');
@@ -59,6 +64,8 @@ export function ActivitiesView({
     setEditing(null);
     setTitle('');
     setSchedule('');
+    setEventDate('');
+    setEventTime('');
     setLocation('');
     setDescription('');
     setCategory('ARISAN');
@@ -70,6 +77,8 @@ export function ActivitiesView({
     setEditing(act);
     setTitle(act.title);
     setSchedule(act.schedule);
+    setEventDate(act.eventDate ?? '');
+    setEventTime(act.eventTime ?? '');
     setLocation(act.location);
     setDescription(act.description);
     setCategory(act.category);
@@ -89,6 +98,8 @@ export function ActivitiesView({
         id: editing ? editing.id : makeSlugId(title),
         title: title.trim(),
         schedule: schedule.trim(),
+        eventDate: eventDate.trim(),
+        eventTime: eventTime.trim(),
         location: location.trim(),
         description: description.trim(),
         category,
@@ -192,7 +203,32 @@ export function ActivitiesView({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-emerald-100/80 mb-1">
+                Tanggal
+              </label>
+              <input
+                type="date"
+                value={eventDate}
+                maxLength={FIELD_LIMITS.activityEventDateMax}
+                onChange={(e) => setEventDate(e.target.value)}
+                className="w-full px-3 py-2 text-sm text-slate-100 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70 [color-scheme:dark]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-emerald-100/80 mb-1">
+                Waktu
+              </label>
+              <input
+                type="text"
+                value={eventTime}
+                maxLength={FIELD_LIMITS.activityEventTimeMax}
+                onChange={(e) => setEventTime(e.target.value)}
+                placeholder="Contoh: 08:00 - 11:00 WIB"
+                className="w-full px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
+              />
+            </div>
             <div>
               <label className="block text-xs font-medium text-emerald-100/80 mb-1">
                 Lokasi
@@ -206,19 +242,20 @@ export function ActivitiesView({
                 className="w-full px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-emerald-100/80 mb-1">
-                Keterangan
-              </label>
-              <input
-                type="text"
-                value={description}
-                maxLength={FIELD_LIMITS.activityDescriptionMax}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Catatan singkat untuk warga"
-                className="w-full px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
-              />
-            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-emerald-100/80 mb-1">
+              Keterangan
+            </label>
+            <input
+              type="text"
+              value={description}
+              maxLength={FIELD_LIMITS.activityDescriptionMax}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Catatan singkat untuk warga"
+              className="w-full px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 bg-[#041610]/70 border border-emerald-400/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
+            />
           </div>
 
           <div className="flex items-center justify-end gap-2">
@@ -251,27 +288,55 @@ export function ActivitiesView({
               key={act.id}
               className="p-5 md:p-6 flex flex-col md:flex-row md:items-start md:justify-between gap-4"
             >
-              <div className="space-y-1.5 min-w-0">
-                <p className="text-xs text-emerald-300/80">
-                  {CATEGORY_LABEL[act.category]}
-                </p>
-                <h3 className="text-base font-semibold text-white">
-                  {act.title}
-                </h3>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300 pt-0.5">
-                  <span className="inline-flex items-center gap-1.5">
+              <div className="space-y-2.5 min-w-0 flex-1">
+                <div>
+                  <p className="text-xs text-emerald-300/80">
+                    {CATEGORY_LABEL[act.category]}
+                  </p>
+                  <h3 className="text-base font-semibold text-white">
+                    {act.title}
+                  </h3>
+                  <p className="inline-flex items-center gap-1.5 text-xs text-emerald-200/85 mt-1">
                     <CalendarCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                    {act.schedule}
-                  </span>
-                  {act.location && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      {act.location}
-                    </span>
-                  )}
+                    <span>{act.schedule}</span>
+                  </p>
                 </div>
+
+                {/* Structured 3-column details: Tanggal, Waktu, Lokasi */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 max-w-3xl">
+                  <div className="rounded-lg bg-[#041610]/55 border border-emerald-400/15 px-3 py-2">
+                    <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300/80">
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span>Tanggal</span>
+                    </p>
+                    <p className={`text-xs mt-1 ${act.eventDate ? 'text-slate-100 font-medium' : 'text-slate-400 italic'}`}>
+                      {act.eventDate ? formatEventDateLabel(act.eventDate) : 'Belum ditentukan'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-[#041610]/55 border border-emerald-400/15 px-3 py-2">
+                    <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300/80">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span>Waktu</span>
+                    </p>
+                    <p className={`text-xs mt-1 ${act.eventTime ? 'text-slate-100 font-medium' : 'text-slate-400 italic'}`}>
+                      {act.eventTime || 'Belum ditentukan'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-[#041610]/55 border border-emerald-400/15 px-3 py-2">
+                    <p className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300/80">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>Lokasi</span>
+                    </p>
+                    <p className={`text-xs mt-1 ${act.location ? 'text-slate-100 font-medium' : 'text-slate-400 italic'}`}>
+                      {act.location || 'Belum ditentukan'}
+                    </p>
+                  </div>
+                </div>
+
                 {act.description && (
-                  <p className="text-sm text-slate-300 pt-1 leading-relaxed max-w-2xl">
+                  <p className="text-sm text-slate-300 pt-0.5 leading-relaxed max-w-3xl">
                     {act.description}
                   </p>
                 )}

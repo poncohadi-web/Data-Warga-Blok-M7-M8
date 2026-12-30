@@ -37,6 +37,8 @@ import {
   type DocumentationDoc,
   type DocumentationMediaType,
   type DueDoc,
+  type FinanceEntryDoc,
+  type FinanceEntryType,
   type PlotDoc,
   type PlotStatus,
   type ResidentDoc,
@@ -241,6 +243,8 @@ export async function fetchActivities(): Promise<ActivityDoc[]> {
         id: d.id,
         title: String(data.title ?? ''),
         schedule: String(data.schedule ?? ''),
+        eventDate: typeof data.eventDate === 'string' ? data.eventDate : '',
+        eventTime: typeof data.eventTime === 'string' ? data.eventTime : '',
         location: String(data.location ?? ''),
         description: String(data.description ?? ''),
         category: (data.category as ActivityCategory) || 'LAINNYA',
@@ -507,6 +511,8 @@ export async function saveActivity(
     id: string;
     title: string;
     schedule: string;
+    eventDate: string;
+    eventTime: string;
     location: string;
     description: string;
     category: ActivityCategory;
@@ -516,6 +522,8 @@ export async function saveActivity(
   const id = sanitizeStr(input.id, FIELD_LIMITS.idMax);
   const title = sanitizeStr(input.title, FIELD_LIMITS.activityTitleMax);
   const schedule = sanitizeStr(input.schedule, FIELD_LIMITS.activityScheduleMax);
+  const eventDate = sanitizeStr(input.eventDate, FIELD_LIMITS.activityEventDateMax);
+  const eventTime = sanitizeStr(input.eventTime, FIELD_LIMITS.activityEventTimeMax);
   const location = sanitizeStr(input.location, FIELD_LIMITS.activityLocationMax);
   const description = sanitizeStr(input.description, FIELD_LIMITS.activityDescriptionMax);
 
@@ -525,6 +533,9 @@ export async function saveActivity(
   if (!title || !schedule) {
     throw new Error('Nama dan jadwal kegiatan wajib diisi.');
   }
+  if (!EVENT_DATE_PATTERN.test(eventDate)) {
+    throw new Error('Format tanggal kegiatan tidak valid.');
+  }
 
   const ref = doc(db, 'activities', id);
   try {
@@ -532,6 +543,8 @@ export async function saveActivity(
       await updateDoc(ref, {
         title,
         schedule,
+        eventDate,
+        eventTime,
         location,
         description,
         category: input.category,
@@ -541,6 +554,8 @@ export async function saveActivity(
       await setDoc(ref, {
         title,
         schedule,
+        eventDate,
+        eventTime,
         location,
         description,
         category: input.category,
@@ -554,6 +569,8 @@ export async function saveActivity(
       id,
       title,
       schedule,
+      eventDate,
+      eventTime,
       location,
       description,
       category: input.category,
@@ -689,6 +706,8 @@ export async function initializeStructuralLayout(
     batch.set(doc(db, 'activities', act.id), {
       title: act.title,
       schedule: act.schedule,
+      eventDate: act.eventDate,
+      eventTime: act.eventTime,
       location: act.location,
       description: act.description,
       category: act.category,
@@ -848,5 +867,203 @@ export async function deleteDocumentation(id: string): Promise<void> {
     await deleteDoc(doc(db, 'documentations', id));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `documentations/${id}`);
+  }
+}
+
+export async function fetchFinanceEntries(): Promise<FinanceEntryDoc[]> {
+  const path = 'financeEntries';
+  try {
+    const q = query(
+      collection(db, path),
+      where('visibility', '==', 'public'),
+      limit(250),
+    );
+    const snap = await getDocs(q);
+    const items: FinanceEntryDoc[] = snap.docs.map((d) => {
+      const data = d.data();
+      const entryType: FinanceEntryType =
+        data.entryType === 'INCOME' ? 'INCOME' : 'EXPENSE';
+      return {
+        id: d.id,
+        period: typeof data.period === 'string' ? data.period : '',
+        entryType,
+        title: typeof data.title === 'string' ? data.title : '',
+        category: typeof data.category === 'string' ? data.category : '',
+        amount: typeof data.amount === 'number' ? data.amount : 0,
+        entryDate: typeof data.entryDate === 'string' ? data.entryDate : '',
+        notes: typeof data.notes === 'string' ? data.notes : '',
+        visibility: 'public',
+        ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+      };
+    });
+    return items.sort((a, b) => {
+      if (a.entryDate && b.entryDate && a.entryDate !== b.entryDate) {
+        return b.entryDate.localeCompare(a.entryDate);
+      }
+      if (a.entryDate && !b.entryDate) return -1;
+      if (!a.entryDate && b.entryDate) return 1;
+      return b.id.localeCompare(a.id);
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export interface SaveFinanceEntryInput {
+  id?: string;
+  period: string;
+  entryType: FinanceEntryType;
+  title: string;
+  category: string;
+  amount: number;
+  entryDate: string;
+  notes: string;
+  isPersisted: boolean;
+}
+
+function makeFinanceId(title: string, suffix?: string): string {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 28);
+  const rand = Math.random().toString(36).slice(2, 6);
+  return `fin-${slug || 'item'}-${Date.now().toString(36)}-${suffix ?? rand}`.slice(0, 120);
+}
+
+export async function saveFinanceEntry(
+  uid: string,
+  input: SaveFinanceEntryInput,
+): Promise<FinanceEntryDoc> {
+  const id = input.id && isValidId(input.id) ? input.id : makeFinanceId(input.title);
+  const period = sanitizeStr(input.period, 7);
+  const title = sanitizeStr(input.title, FIELD_LIMITS.financeTitleMax);
+  const category = sanitizeStr(input.category, FIELD_LIMITS.financeCategoryMax);
+  const entryDate = sanitizeStr(input.entryDate, 10);
+  const notes = sanitizeStr(input.notes, FIELD_LIMITS.financeNotesMax);
+  const amount = clampNumber(input.amount, 0, FIELD_LIMITS.financeMaxAmount);
+
+  if (!PERIOD_PATTERN.test(period)) {
+    throw new Error('Format periode bulan tidak valid (YYYY-MM).');
+  }
+  if (!title) {
+    throw new Error('Nama item pendapatan/pengeluaran wajib diisi.');
+  }
+  if (!EVENT_DATE_PATTERN.test(entryDate)) {
+    throw new Error('Format tanggal transaksi tidak valid.');
+  }
+
+  const path = `financeEntries/${id}`;
+  try {
+    const ref = doc(db, 'financeEntries', id);
+    if (input.isPersisted) {
+      await updateDoc(ref, {
+        period,
+        entryType: input.entryType,
+        title,
+        category,
+        amount,
+        entryDate,
+        notes,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        period,
+        entryType: input.entryType,
+        title,
+        category,
+        amount,
+        entryDate,
+        notes,
+        visibility: 'public',
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return {
+      id,
+      period,
+      entryType: input.entryType,
+      title,
+      category,
+      amount,
+      entryDate,
+      notes,
+      visibility: 'public',
+      ownerId: uid,
+    };
+  } catch (error) {
+    handleFirestoreError(error, input.isPersisted ? OperationType.UPDATE : OperationType.CREATE, path);
+  }
+}
+
+export async function batchSaveFinanceEntries(
+  uid: string,
+  entries: Omit<SaveFinanceEntryInput, 'id' | 'isPersisted'>[],
+): Promise<FinanceEntryDoc[]> {
+  if (entries.length === 0) return [];
+  const created: FinanceEntryDoc[] = [];
+  const chunkSize = 100;
+  try {
+    for (let i = 0; i < entries.length; i += chunkSize) {
+      const slice = entries.slice(i, i + chunkSize);
+      const batch = writeBatch(db);
+      for (let j = 0; j < slice.length; j++) {
+        const raw = slice[j];
+        const period = sanitizeStr(raw.period, 7);
+        const title = sanitizeStr(raw.title, FIELD_LIMITS.financeTitleMax);
+        const category = sanitizeStr(raw.category, FIELD_LIMITS.financeCategoryMax);
+        const entryDate = sanitizeStr(raw.entryDate, 10);
+        const notes = sanitizeStr(raw.notes, FIELD_LIMITS.financeNotesMax);
+        const amount = clampNumber(raw.amount, 0, FIELD_LIMITS.financeMaxAmount);
+
+        if (!PERIOD_PATTERN.test(period) || !title || !EVENT_DATE_PATTERN.test(entryDate)) {
+          continue;
+        }
+        const id = makeFinanceId(title, `${i + j}`);
+        batch.set(doc(db, 'financeEntries', id), {
+          period,
+          entryType: raw.entryType,
+          title,
+          category,
+          amount,
+          entryDate,
+          notes,
+          visibility: 'public',
+          ownerId: uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        created.push({
+          id,
+          period,
+          entryType: raw.entryType,
+          title,
+          category,
+          amount,
+          entryDate,
+          notes,
+          visibility: 'public',
+          ownerId: uid,
+        });
+      }
+      await batch.commit();
+    }
+    return created;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'financeEntries');
+  }
+}
+
+export async function deleteFinanceEntry(id: string): Promise<void> {
+  if (!isValidId(id)) return;
+  try {
+    await deleteDoc(doc(db, 'financeEntries', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `financeEntries/${id}`);
   }
 }

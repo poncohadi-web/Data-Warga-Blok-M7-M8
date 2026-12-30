@@ -162,11 +162,20 @@ service cloud.firestore {
           'category', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'title', 'schedule', 'location', 'description',
+          'title', 'schedule', 'eventDate', 'eventTime', 'location', 'description',
           'category', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
         ])
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
         && data.schedule is string && data.schedule.size() >= 1 && data.schedule.size() <= 100
+        && (!('eventDate' in data) || (
+          data.eventDate is string
+          && data.eventDate.size() <= 10
+          && data.eventDate.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+        ))
+        && (!('eventTime' in data) || (
+          data.eventTime is string
+          && data.eventTime.size() <= 30
+        ))
         && data.location is string && data.location.size() <= 120
         && data.description is string && data.description.size() <= 300
         && data.category is string && data.category in ['ARISAN', 'KERJA_BHAKTI', 'RAPAT', 'LAINNYA']
@@ -211,6 +220,31 @@ service cloud.firestore {
         && data.description is string && data.description.size() <= 400
         && data.eventDate is string && data.eventDate.size() <= 10
         && data.eventDate.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+        && data.visibility == 'public'
+        && isValidOwnerId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFinanceEntry(data) {
+      return data.keys().hasAll([
+          'period', 'entryType', 'title', 'category',
+          'amount', 'entryDate', 'notes', 'visibility',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'period', 'entryType', 'title', 'category',
+          'amount', 'entryDate', 'notes', 'visibility',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.period is string && data.period.size() == 7 && data.period.matches('^[0-9]{4}-[0-9]{2}$')
+        && data.entryType is string && data.entryType in ['INCOME', 'EXPENSE']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category.size() <= 60
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000000
+        && data.entryDate is string && data.entryDate.size() <= 10
+        && data.entryDate.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+        && data.notes is string && data.notes.size() <= 240
         && data.visibility == 'public'
         && isValidOwnerId(data.ownerId)
         && data.createdAt is timestamp
@@ -352,7 +386,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'schedule', 'location', 'description', 'category', 'updatedAt'
+          'title', 'schedule', 'eventDate', 'eventTime', 'location', 'description', 'category', 'updatedAt'
         ]);
       allow delete: if isSignedIn() && isValidId(activityId) && isAdmin();
     }
@@ -418,6 +452,33 @@ service cloud.firestore {
           'title', 'mediaType', 'mediaUrl', 'description', 'eventDate', 'updatedAt'
         ]);
       allow delete: if isSignedIn() && isValidId(docId) && isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /financeEntries/{entryId} (Public Financial Recap — Admin writes)
+    // ------------------------------------------------------------------
+    match /financeEntries/{entryId} {
+      allow get: if isValidId(entryId) && (existing().visibility == 'public' || isAdmin());
+      allow list: if resource.data.visibility == 'public' || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(entryId)
+        && isValidFinanceEntry(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(entryId)
+        && isValidFinanceEntry(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'period', 'entryType', 'title', 'category',
+          'amount', 'entryDate', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(entryId) && isAdmin();
     }
   }
 }

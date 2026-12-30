@@ -6,12 +6,17 @@ import {
   type BlockId,
   type CommunityConfig,
   type DueDoc,
+  type FinanceEntryDoc,
   type PlotView,
 } from '../types';
+import type { SaveFinanceEntryInput } from '../services/firestoreService';
+import { FinanceReportSection } from './FinanceReportSection';
 
 interface DuesViewProps {
   plots: PlotView[];
   duesByPlot: Record<string, DueDoc>;
+  financeEntries: FinanceEntryDoc[];
+  savingFinance: boolean;
   period: string;
   onPeriodChange: (period: string) => void;
   config: CommunityConfig;
@@ -24,11 +29,16 @@ interface DuesViewProps {
     kasMonthlyAmount: number;
     sosialMonthlyAmount: number;
   }) => Promise<void>;
+  onSaveFinanceEntry: (input: SaveFinanceEntryInput) => Promise<void>;
+  onImportFinanceEntries: (entries: Omit<SaveFinanceEntryInput, 'id' | 'isPersisted'>[]) => Promise<void>;
+  onDeleteFinanceEntry: (id: string) => Promise<void>;
 }
 
 export function DuesView({
   plots,
   duesByPlot,
+  financeEntries,
+  savingFinance,
   period,
   onPeriodChange,
   config,
@@ -37,6 +47,9 @@ export function DuesView({
   onSignIn,
   onToggleDue,
   onSaveConfig,
+  onSaveFinanceEntry,
+  onImportFinanceEntries,
+  onDeleteFinanceEntry,
 }: DuesViewProps) {
   const [blockFilter, setBlockFilter] = useState<'ALL' | BlockId>('ALL');
   const [editingRates, setEditingRates] = useState(false);
@@ -219,6 +232,17 @@ export function DuesView({
           )}
         </div>
       </div>
+
+      {/* Rekap Laporan Keuangan (Pendapatan, Pengeluaran & Upload Excel) */}
+      <FinanceReportSection
+        entries={financeEntries}
+        period={period}
+        isAdmin={isAdmin}
+        saving={savingFinance}
+        onSaveEntry={onSaveFinanceEntry}
+        onImportEntries={onImportFinanceEntries}
+        onDeleteEntry={onDeleteFinanceEntry}
+      />
 
       {/* Interactive Dues Ledger for Admin */}
       {isAdmin && (
