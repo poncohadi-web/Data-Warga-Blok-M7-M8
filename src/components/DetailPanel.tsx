@@ -189,11 +189,18 @@ export function DetailPanel({
         </div>
 
         {!selectedPlot ? (
-          <p className="text-sm text-slate-300 py-5 leading-relaxed">
-            {isAdmin
-              ? 'Klik salah satu kavling pada peta denah untuk melihat status hunian, data kepala keluarga, dan kontak WhatsApp.'
-              : 'Klik salah satu kavling pada peta denah untuk melihat nama kepala keluarga.'}
-          </p>
+          <div className="pt-4 space-y-1.5">
+            <p className="text-base font-semibold text-white leading-snug">
+              Grand Permata Residence
+            </p>
+            <p className="text-sm font-medium text-emerald-300">
+              Blok M7 &amp; M8
+            </p>
+            <div className="text-xs text-slate-300 leading-relaxed pt-0.5">
+              <p>Sriamur, Tambun Utara, Kab. Bekasi</p>
+              <p>Jawa Barat</p>
+            </div>
+          </div>
         ) : (
           <div className="pt-4 space-y-4">
             <div className="flex items-baseline justify-between gap-2">

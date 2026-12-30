@@ -110,7 +110,7 @@ function NeighborhoodApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [blockFilter, setBlockFilter] = useState<'ALL' | BlockId>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | PlotStatus>('ALL');
-  const [selectedPlotId, setSelectedPlotId] = useState<string | null>('M8-4');
+  const [selectedPlotId, setSelectedPlotId] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('edit');
