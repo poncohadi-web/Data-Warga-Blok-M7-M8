@@ -40,7 +40,7 @@ export function Header({
           className="inline-flex items-center gap-2.5 text-base md:text-lg font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded"
         >
           <LogoWithGlow className="h-11 md:h-[54px]" />
-          <span>Denah Warga M7–M8</span>
+          <span>Denah Warga Blok M7 &amp; M8</span>
         </button>
 
         {/* Zone 2: Clean single-line text navigation links */}

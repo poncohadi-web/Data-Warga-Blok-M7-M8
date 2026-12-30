@@ -553,10 +553,10 @@ function NeighborhoodApp() {
         className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center overflow-hidden select-none"
       >
         <img
-          src="/assets/logo-ngopi-light.png"
+          src="/assets/logo-ngopi-transparent.png"
           alt=""
           referrerPolicy="no-referrer"
-          className="w-[min(84vw,680px)] max-h-[82vh] aspect-[559/510] object-contain opacity-[0.07]"
+          className="logo-watermark-outline w-[min(84vw,680px)] max-h-[82vh] aspect-[559/510] object-contain opacity-[0.14]"
         />
       </div>
 
