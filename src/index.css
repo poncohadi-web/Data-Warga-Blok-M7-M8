@@ -72,43 +72,16 @@ body {
 
 .logo-black-base {
   filter:
-    drop-shadow(0.9px 0 0.7px rgba(255, 255, 255, 0.72))
-    drop-shadow(-0.9px 0 0.7px rgba(255, 255, 255, 0.72))
-    drop-shadow(0 0.9px 0.7px rgba(255, 255, 255, 0.72))
-    drop-shadow(0 -0.9px 0.7px rgba(255, 255, 255, 0.72))
-    drop-shadow(0.65px 0.65px 0.9px rgba(255, 255, 255, 0.58))
-    drop-shadow(-0.65px 0.65px 0.9px rgba(255, 255, 255, 0.58))
-    drop-shadow(0.65px -0.65px 0.9px rgba(255, 255, 255, 0.58))
-    drop-shadow(-0.65px -0.65px 0.9px rgba(255, 255, 255, 0.58))
-    drop-shadow(0 0 2.4px rgba(255, 255, 255, 0.48))
     drop-shadow(0 0 6px rgba(254, 240, 138, 0.36))
     drop-shadow(0 0 11px rgba(250, 204, 21, 0.24));
 }
 
 .logo-black-base-white-only {
-  filter:
-    drop-shadow(1px 0 0.8px rgba(255, 255, 255, 0.76))
-    drop-shadow(-1px 0 0.8px rgba(255, 255, 255, 0.76))
-    drop-shadow(0 1px 0.8px rgba(255, 255, 255, 0.76))
-    drop-shadow(0 -1px 0.8px rgba(255, 255, 255, 0.76))
-    drop-shadow(0.75px 0.75px 1px rgba(255, 255, 255, 0.6))
-    drop-shadow(-0.75px 0.75px 1px rgba(255, 255, 255, 0.6))
-    drop-shadow(0.75px -0.75px 1px rgba(255, 255, 255, 0.6))
-    drop-shadow(-0.75px -0.75px 1px rgba(255, 255, 255, 0.6))
-    drop-shadow(0 0 3px rgba(255, 255, 255, 0.45));
+  filter: none;
 }
 
 .logo-watermark-outline {
-  filter:
-    drop-shadow(1.1px 0 1px rgba(255, 255, 255, 0.65))
-    drop-shadow(-1.1px 0 1px rgba(255, 255, 255, 0.65))
-    drop-shadow(0 1.1px 1px rgba(255, 255, 255, 0.65))
-    drop-shadow(0 -1.1px 1px rgba(255, 255, 255, 0.65))
-    drop-shadow(0.8px 0.8px 1.2px rgba(255, 255, 255, 0.48))
-    drop-shadow(-0.8px 0.8px 1.2px rgba(255, 255, 255, 0.48))
-    drop-shadow(0.8px -0.8px 1.2px rgba(255, 255, 255, 0.48))
-    drop-shadow(-0.8px -0.8px 1.2px rgba(255, 255, 255, 0.48))
-    drop-shadow(0 0 4px rgba(255, 255, 255, 0.34));
+  filter: none;
 }
 
 .logo-glow-beam {
