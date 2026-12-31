@@ -34,7 +34,7 @@ const CCTV_POINTS: CctvPointConfig[] = [
     title: 'Titik CCTV 1 · Blok M7',
     locationText: 'Di antara rumah No. 39 & 40',
     forwardTarget: 'Pertigaan Utama',
-    backwardTarget: 'Jalan Tengah',
+    backwardTarget: 'Jl. Jawa 7',
     fallbackTop: '26%',
   },
   {
@@ -43,7 +43,7 @@ const CCTV_POINTS: CctvPointConfig[] = [
     lowerPlot: '33',
     title: 'Titik CCTV 2 · Blok M7',
     locationText: 'Di antara rumah No. 33 & 34',
-    forwardTarget: 'Jalan Tengah',
+    forwardTarget: 'Jl. Jawa 7',
     backwardTarget: 'Tembok',
     fallbackTop: '56%',
   },
@@ -472,7 +472,7 @@ export function MapCanvas({
                 })}
 
                 <span className="bg-slate-950/90 text-slate-100 text-[11px] font-semibold tracking-wider px-2 py-2.5 rounded border border-slate-700/60 [writing-mode:vertical-rl] rotate-180">
-                  Jalan Tengah
+                  Jl. Jawa 7
                 </span>
               </div>
             </div>
