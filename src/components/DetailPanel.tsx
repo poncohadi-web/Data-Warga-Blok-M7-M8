@@ -420,6 +420,16 @@ export function DetailPanel({
           </ul>
         </div>
       </div>
+
+      {/* Poster Lingkungan Grand Permata Residence */}
+      <div className="rounded-xl overflow-hidden border border-amber-400/25 bg-[#06241b]/65 shadow-lg shadow-black/30">
+        <img
+          src="/assets/aistudio/image_4fd4d514_6b448442.jpg"
+          alt="Poster Grand Permata Residence Blok M7 & M8 — Ciptakan Lingkungan Yang Bersih, Aman Dan Sehat"
+          referrerPolicy="no-referrer"
+          className="w-full h-auto block object-contain"
+        />
+      </div>
     </aside>
   );
 }

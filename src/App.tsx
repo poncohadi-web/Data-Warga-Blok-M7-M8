@@ -762,7 +762,7 @@ function NeighborhoodApp() {
           <div className="flex items-center gap-4 md:gap-6 min-w-0">
             <LogoWithGlow className="h-24 sm:h-28 md:h-32" showYellowEffect={false} />
             <div className="min-w-0">
-              <h1 className="text-xl md:text-3xl font-bold tracking-tight text-white">
+              <h1 className="heading-orange-light text-xl md:text-3xl font-bold tracking-tight">
                 Sistem Denah &amp; Data Warga Perumahan
               </h1>
               <p className="text-sm text-emerald-200/80 mt-0.5">
