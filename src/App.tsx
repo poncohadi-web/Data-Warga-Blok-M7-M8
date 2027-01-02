@@ -705,14 +705,14 @@ function NeighborhoodApp() {
 
   return (
     <div className="relative min-h-screen flex flex-col text-slate-100">
-      {/* Subtle fixed logo watermark with bright yellow Border Beam strictly on its white outline */}
+      {/* Subtle fixed logo watermark with orange Border Beam strictly on its thinned white outline */}
       <div
         aria-hidden="true"
         className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center overflow-hidden select-none"
       >
         <div className="relative w-[min(84vw,680px)] max-h-[82vh] aspect-[715/655]">
           <img
-            src="/assets/logo-ngopi-bg-transparent.png"
+            src="/assets/logo-ngopi-bg-transparent.png?v=2"
             alt=""
             referrerPolicy="no-referrer"
             className="w-full h-full object-contain opacity-[0.26]"
