@@ -822,7 +822,7 @@ function NeighborhoodApp() {
             <div className="lg:col-span-8 h-[520px] bg-emerald-950/50 border border-emerald-400/15 rounded-xl animate-pulse" />
           </div>
         ) : activeTab === 'map' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:items-stretch">
             <div className="lg:col-span-4 order-2 lg:order-1">
               <DetailPanel
                 searchQuery={searchQuery}
@@ -844,25 +844,27 @@ function NeighborhoodApp() {
               />
             </div>
 
-            <section className="lg:col-span-8 order-1 lg:order-2 space-y-6">
-              <MapCanvas
-                plots={plotViews}
-                selectedPlotId={selectedPlotId}
-                matchedIds={matchedIds}
-                hasActiveFilter={hasActiveFilter}
-                isAdmin={isAdmin}
-                hasPersistedData={hasPersistedData}
-                initializingLayout={initializingLayout}
-                onSelectPlot={(plot) => setSelectedPlotId(plot.id)}
-                onOpenAddPlot={openAddModal}
-                onInitializeLayout={() => void handleInitializeLayout()}
-              />
-              <div className="w-full aspect-[709/172] rounded-xl overflow-hidden border border-amber-400/25 bg-[#06241b]/65 shadow-lg shadow-black/30">
+            <section className="lg:col-span-8 order-1 lg:order-2 flex flex-col gap-6">
+              <div className="shrink-0">
+                <MapCanvas
+                  plots={plotViews}
+                  selectedPlotId={selectedPlotId}
+                  matchedIds={matchedIds}
+                  hasActiveFilter={hasActiveFilter}
+                  isAdmin={isAdmin}
+                  hasPersistedData={hasPersistedData}
+                  initializingLayout={initializingLayout}
+                  onSelectPlot={(plot) => setSelectedPlotId(plot.id)}
+                  onOpenAddPlot={openAddModal}
+                  onInitializeLayout={() => void handleInitializeLayout()}
+                />
+              </div>
+              <div className="relative w-full aspect-[709/172] lg:aspect-auto lg:flex-1 lg:min-h-[120px] rounded-xl overflow-hidden border border-amber-400/25 bg-[#06241b]/65 shadow-lg shadow-black/30">
                 <img
                   src="/assets/aistudio/The_Spirit_Of_Togetherness_And_Unity_5853908d.png"
                   alt="The Spirit Of Togetherness And Unity"
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover block"
+                  className="w-full h-full lg:absolute lg:inset-0 object-cover object-center block"
                 />
               </div>
             </section>
