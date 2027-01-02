@@ -81,8 +81,8 @@ body {
 }
 
 .bg-logo-outline-mask {
-  -webkit-mask-image: url('/assets/logo-ngopi-bg-circle-mask.png?v=3');
-  mask-image: url('/assets/logo-ngopi-bg-circle-mask.png?v=3');
+  -webkit-mask-image: url('/assets/logo-ngopi-bg-text-mask.png?v=4');
+  mask-image: url('/assets/logo-ngopi-bg-text-mask.png?v=4');
   -webkit-mask-size: contain;
   mask-size: contain;
   -webkit-mask-repeat: no-repeat;
@@ -93,23 +93,23 @@ body {
 }
 
 .bg-logo-glow-static-wrap {
-  opacity: 0.38;
+  opacity: 0.28;
   filter:
-    drop-shadow(0 0 7px rgba(251, 146, 60, 0.85))
-    drop-shadow(0 0 18px rgba(249, 115, 22, 0.55));
+    drop-shadow(0 0 8px rgba(255, 255, 255, 0.9))
+    drop-shadow(0 0 20px rgba(255, 255, 255, 0.55));
 }
 
 .bg-logo-glow-static {
-  background: #f97316;
+  background: #ffffff;
 }
 
 .bg-logo-beam-core {
-  opacity: 0.85;
+  opacity: 0.65;
 }
 
 .bg-logo-beam-halo {
-  opacity: 0.72;
-  filter: blur(7px) brightness(1.22);
+  opacity: 0.52;
+  filter: blur(7px) brightness(1.3);
 }
 
 .bg-logo-beam-spin {
@@ -118,12 +118,10 @@ body {
   background: conic-gradient(
     from 0deg,
     transparent 0deg 220deg,
-    rgba(249, 115, 22, 0.3) 258deg,
-    #ea580c 290deg,
-    #f97316 312deg,
-    #fb923c 326deg,
-    #fed7aa 334deg,
-    #f97316 346deg,
+    rgba(255, 255, 255, 0.28) 258deg,
+    rgba(255, 255, 255, 0.72) 292deg,
+    #ffffff 320deg,
+    rgba(255, 255, 255, 0.72) 344deg,
     transparent 360deg
   );
   animation: logo-orbit-spin 4.6s linear infinite;
