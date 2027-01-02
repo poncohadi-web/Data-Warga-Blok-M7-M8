@@ -20,19 +20,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.app-bg-overlay {
-  background:
-    radial-gradient(circle at 14% 8%, rgba(16, 185, 129, 0.22), transparent 42%),
-    radial-gradient(circle at 86% 24%, rgba(250, 204, 21, 0.1), transparent 36%),
-    linear-gradient(
-      145deg,
-      rgba(4, 22, 16, 0.72) 0%,
-      rgba(7, 41, 31, 0.56) 44%,
-      rgba(6, 33, 25, 0.62) 72%,
-      rgba(3, 17, 13, 0.78) 100%
-    );
-}
-
 .road-stripe-vertical {
   background-image: linear-gradient(to bottom, rgba(226, 232, 240, 0.65) 50%, transparent 50%);
   background-size: 4px 28px;
@@ -93,13 +80,53 @@ body {
   filter: none;
 }
 
-.logo-watermark-outline {
+.bg-logo-outline-mask {
+  -webkit-mask-image: url('/assets/logo-ngopi-bg-outline-mask.png');
+  mask-image: url('/assets/logo-ngopi-bg-outline-mask.png');
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  overflow: hidden;
+}
+
+.bg-logo-glow-static-wrap {
+  opacity: 0.34;
   filter:
-    drop-shadow(0.8px 0 0.45px rgba(255, 255, 255, 0.92))
-    drop-shadow(-0.8px 0 0.45px rgba(255, 255, 255, 0.92))
-    drop-shadow(0 0.8px 0.45px rgba(255, 255, 255, 0.92))
-    drop-shadow(0 -0.8px 0.45px rgba(255, 255, 255, 0.92))
-    drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.65));
+    drop-shadow(0 0 8px rgba(254, 240, 138, 0.8))
+    drop-shadow(0 0 18px rgba(250, 204, 21, 0.5));
+}
+
+.bg-logo-glow-static {
+  background: #fde047;
+}
+
+.bg-logo-beam-core {
+  opacity: 0.78;
+}
+
+.bg-logo-beam-halo {
+  opacity: 0.7;
+  filter: blur(7px) brightness(1.25);
+}
+
+.bg-logo-beam-spin {
+  position: absolute;
+  inset: -45%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 220deg,
+    rgba(250, 204, 21, 0.28) 258deg,
+    #facc15 292deg,
+    #fde047 314deg,
+    #fef9c3 328deg,
+    #facc15 344deg,
+    transparent 360deg
+  );
+  animation: logo-orbit-spin 4.6s linear infinite;
+  will-change: transform;
 }
 
 .logo-glow-beam {
@@ -281,6 +308,7 @@ body {
     transition-duration: 0.01ms !important;
   }
   .logo-glow-beam,
+  .bg-logo-beam-spin,
   .logo-ambient-light,
   .logo-light-sheen,
   .logo-light-sheen-white,

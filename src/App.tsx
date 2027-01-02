@@ -705,24 +705,30 @@ function NeighborhoodApp() {
 
   return (
     <div className="relative min-h-screen flex flex-col text-slate-100">
-      {/* Fixed background photo with translucent emerald overlay and centered logo watermark */}
+      {/* Subtle fixed logo watermark with bright yellow Border Beam strictly on its white outline */}
       <div
         aria-hidden="true"
         className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center overflow-hidden select-none"
       >
-        <img
-          src="/assets/aistudio/WhatsApp_Image_2026-12-31_at_08.35.59_35290c9d.jpeg"
-          alt=""
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-[center_64%]"
-        />
-        <div className="app-bg-overlay absolute inset-0" />
-        <img
-          src="/assets/logo-ngopi-transparent.png"
-          alt=""
-          referrerPolicy="no-referrer"
-          className="logo-watermark-outline relative z-10 w-[min(84vw,680px)] max-h-[82vh] aspect-[559/510] object-contain opacity-[0.26]"
-        />
+        <div className="relative w-[min(84vw,680px)] max-h-[82vh] aspect-[715/655]">
+          <img
+            src="/assets/logo-ngopi-bg-transparent.png"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-contain opacity-[0.26]"
+          />
+          <div className="bg-logo-glow-static-wrap absolute inset-0">
+            <div className="bg-logo-outline-mask bg-logo-glow-static absolute inset-0" />
+          </div>
+          <div className="bg-logo-beam-halo absolute inset-0">
+            <div className="bg-logo-outline-mask absolute inset-0">
+              <div className="bg-logo-beam-spin" />
+            </div>
+          </div>
+          <div className="bg-logo-outline-mask bg-logo-beam-core absolute inset-0">
+            <div className="bg-logo-beam-spin" />
+          </div>
+        </div>
       </div>
 
       <Header
