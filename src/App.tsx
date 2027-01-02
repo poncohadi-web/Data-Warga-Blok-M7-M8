@@ -844,7 +844,7 @@ function NeighborhoodApp() {
               />
             </div>
 
-            <section className="lg:col-span-8 order-1 lg:order-2">
+            <section className="lg:col-span-8 order-1 lg:order-2 space-y-6">
               <MapCanvas
                 plots={plotViews}
                 selectedPlotId={selectedPlotId}
@@ -857,6 +857,14 @@ function NeighborhoodApp() {
                 onOpenAddPlot={openAddModal}
                 onInitializeLayout={() => void handleInitializeLayout()}
               />
+              <div className="w-full aspect-[709/172] rounded-xl overflow-hidden border border-amber-400/25 bg-[#06241b]/65 shadow-lg shadow-black/30">
+                <img
+                  src="/assets/aistudio/The_Spirit_Of_Togetherness_And_Unity_5853908d.png"
+                  alt="The Spirit Of Togetherness And Unity"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover block"
+                />
+              </div>
             </section>
           </div>
         ) : activeTab === 'directory' ? (
